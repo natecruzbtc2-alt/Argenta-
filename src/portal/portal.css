@@ -144,3 +144,61 @@
 .account-ledger-note{border-radius:0 9px 9px 0}
 @media(max-width:900px){.dashboard-shell{grid-template-columns:178px minmax(0,1fr);gap:22px;width:95%}}
 @media(max-width:700px){.dashboard-shell{width:100%;padding:23px 16px 42px}.dashboard-sidebar{border-radius:12px;background:#fff;box-shadow:none;padding:8px;gap:3px}.side-link{border-radius:8px}.overview-metrics{margin-bottom:29px}.overview-metrics article{border-radius:11px}.bank-card{min-height:210px;padding:22px}.data-row{min-height:68px}.onboarding-panel{padding:23px 18px}}
+
+
+/* Argenta premium interface system */
+.bank-portal{--p-paper:#f3f5f2;--p-ink:#17251f;--p-green:#145b3d;--p-line:#e1e8e2;background:#f3f5f2;color:#17251f;font-family:'DM Sans',sans-serif}
+.portal-header{height:82px;background:rgba(255,255,255,.94);border-bottom:1px solid #e5ebe6;padding-inline:clamp(22px,6vw,96px)}
+.portal-brand{font-size:21px;letter-spacing:-1px;color:#174b35}
+.portal-brand span{font-size:9px;letter-spacing:1.5px}
+.auth-layout{width:min(1240px,90%);grid-template-columns:minmax(0,1fr) 460px;gap:9%;padding-block:76px}
+.auth-story{min-height:570px;padding:42px 0}
+.auth-story h1{font-size:clamp(54px,6.4vw,84px);line-height:1.02;letter-spacing:-5px;margin-top:30px}
+.auth-story h1 em{color:#286c4c}
+.auth-story>p{font-size:14px;line-height:1.85;color:#65756b}
+.auth-points span{font-size:11px}
+.auth-card-art{width:min(430px,88%);height:238px;border-radius:22px;padding:28px 30px;background:radial-gradient(circle at 78% 18%,#56896c 0,transparent 35%),linear-gradient(130deg,#163e2c,#0a241a 72%,#24583d);box-shadow:0 28px 70px #173e2b30;transform:rotate(-3deg)}
+.auth-panel{padding:42px;border:1px solid #e5ebe6;border-radius:18px;box-shadow:0 24px 70px #193e2710}
+.auth-panel h2{font-size:30px;letter-spacing:-1.2px}
+.auth-panel label{font-size:11px}
+.auth-panel input,.onboarding-panel input,.onboarding-panel select{height:50px;border-radius:9px;background:#fbfcfb;font-size:12px;padding-inline:15px}
+.google-signin{height:49px;border-radius:9px;font-size:12px}
+.primary-action{min-height:52px;border-radius:9px;background:#155b3c;font-size:12px;padding-inline:19px}
+.dashboard-shell{width:min(1540px,100%);padding:42px clamp(22px,5vw,82px) 76px;grid-template-columns:230px minmax(0,1fr);gap:54px}
+.dashboard-sidebar{top:28px;min-height:540px;padding:18px 0}
+.side-caption{font-size:9px;margin-bottom:17px}
+.side-link{padding:14px 15px;border-radius:10px;font-size:12px;gap:13px}
+.side-link.active{background:#e5efe8;box-shadow:inset 3px 0 #1d6948}
+.welcome-row{margin:7px 0 34px}
+.welcome-row h1{font-size:clamp(30px,3.2vw,42px);letter-spacing:-1.8px}
+.welcome-row p{font-size:13px;color:#738078}
+.profile-avatar{width:48px;height:48px;background:#dce9df;color:#175b3d;font-size:17px}
+.overview-metrics{gap:17px;margin-bottom:44px}
+.overview-metrics article{min-height:158px;padding:22px;border-radius:15px;box-shadow:0 8px 26px #193e2707}
+.metric-icon{width:36px;height:36px;border-radius:10px}
+.overview-metrics article>small{font-size:9px;letter-spacing:1.1px}
+.overview-metrics article>b{font-size:29px}
+.metric-foot{font-size:10px}
+.dashboard-section{margin-bottom:44px}
+.section-heading{margin-bottom:17px}
+.section-heading h2{font-size:22px;letter-spacing:-.7px}
+.section-heading>span{font-size:11px;color:#7d8981}
+.data-panel{background:#fff;border:1px solid #e3eae4;border-radius:15px;overflow:hidden;box-shadow:0 8px 26px #193e2706}
+.data-row{min-height:78px;padding:16px 21px;border-bottom:1px solid #edf1ed;gap:16px}
+.data-icon{width:39px;height:39px;border-radius:11px;background:#edf4ef}
+.data-main b{font-size:12px}
+.data-main small{font-size:10px}
+.data-meta{font-size:12px;font-weight:700}
+.status-tag{font-size:9px;padding:7px 10px;border-radius:20px;background:#edf4ef}
+.empty-state{padding:44px 20px}
+.empty-state b{font-size:13px}
+.empty-state p{font-size:11px}
+.bank-card{min-height:220px;border-radius:18px;padding:25px 27px;box-shadow:0 20px 38px #163c2824}
+.card-emerald{background:radial-gradient(ellipse at 90% 0%,#56896b 0,transparent 38%),linear-gradient(132deg,#173f2d,#0b291e 76%)}
+.card-silver{background:linear-gradient(135deg,#e9eee9,#cbd6ce);color:#23362b}
+.card-note{border:1px solid #e2e9e3;border-radius:15px;background:#fff;padding:25px}
+.onboarding-panel{padding:32px;border:1px solid #e2e9e3;border-radius:16px;background:#fff;box-shadow:0 12px 38px #173e2708}
+.onboarding-panel h2{font-size:25px;letter-spacing:-.8px}
+.onboarding-panel p{font-size:12px;line-height:1.8;color:#758178}
+@media(max-width:900px){.auth-layout{grid-template-columns:1fr 410px;gap:5%}.dashboard-shell{grid-template-columns:190px minmax(0,1fr);gap:25px}}
+@media(max-width:700px){.portal-header{height:68px;padding-inline:18px}.auth-layout{width:calc(100% - 36px);grid-template-columns:1fr;padding:34px 0;gap:25px}.auth-story{min-height:350px;padding:10px 0}.auth-story h1{font-size:48px;letter-spacing:-3px}.auth-card-art{width:78%;height:180px;padding:19px;bottom:0}.auth-card-chip{margin-top:17px}.auth-card-bottom{margin-top:20px}.auth-panel{padding:25px}.dashboard-shell{display:block;padding:22px 17px 48px}.dashboard-sidebar{position:relative;top:auto;min-height:0;flex-direction:row;overflow:auto;padding:0 0 15px;margin-bottom:24px;border-bottom:1px solid #e1e8e2}.side-caption,.sidebar-bottom{display:none}.side-link{white-space:nowrap;padding:11px 13px;font-size:11px}.overview-metrics{grid-template-columns:1fr;gap:10px}.overview-metrics article{min-height:115px}.welcome-row h1{font-size:28px}.data-row{padding:13px;gap:9px}.data-meta{font-size:10px}.status-tag{font-size:8px}.portal-footer{font-size:8px;flex-wrap:wrap}}
