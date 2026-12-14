@@ -2,13 +2,15 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
+// Firebase web-app configuration for the InteNegra/Argenta project.
+// These values identify the Firebase web app; access is enforced by Auth and Firestore rules.
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyBfkDJBp_of9CQhs9qXsWs5zUeQQxu3MAU',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'integra-58639.firebaseapp.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'integra-58639',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'integra-58639.firebasestorage.app',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '679945486124',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:679945486124:web:44e0ed12f4e7f9a0353689',
 };
 
 export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean);
