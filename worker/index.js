@@ -36,13 +36,13 @@ async function identify(token, env) {
   if (!user || user.emailVerified !== true || !user.email) throw new Error("A verified customer email is required.");
   return user;
 }
-async function sendApprovalEmail(env, user, request, id) {
+async function customerEmail(uid, env) {\n  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localId: [uid] }) });\n  if (!r.ok) throw new Error("The customer account could not be verified.");\n  const user = (await r.json()).users?.[0];\n  if (!user?.email || user.emailVerified !== true) throw new Error("The customer must have a verified email address.");\n  return user.email;\n}\nasync function sendApprovalEmail(env, recipient, request, id) {
   const amount = (Number(request.amountMinor) / 100).toFixed(2);
   const currency = String(request.currency || "EUR");
   const destination = String(request.destinationLabel || "Your saved withdrawal destination");
   const subject = "Your Argenta withdrawal request has been approved";
   const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251f"><div style="background:#123d2b;padding:28px;color:white;font-size:22px;font-weight:bold">ARGENTA</div><div style="padding:30px 24px"><p style="color:#26734d;font-weight:bold;letter-spacing:1px">APPROVAL CONFIRMATION</p><h1 style="font-size:25px">Your withdrawal request is approved.</h1><p>Your withdrawal request has been approved by the Argenta operations team. This message confirms approval only; it does not mean funds have been transferred or received.</p><div style="background:#f4f7f4;padding:18px;border-radius:8px"><p><b>Amount:</b> ${amount} ${currency}</p><p><b>Destination:</b> ${destination.replace(/[<>]/g,"")}</p><p><b>Reference:</b> ${id}</p><p><b>Approved:</b> ${new Date().toUTCString()}</p></div><p style="font-size:12px;color:#77847b">If you did not request this withdrawal, contact support@vaultx-crypto.com.</p></div></div>`;
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Argenta <support@vaultx-crypto.com>", to: [user.email], subject, html }) });
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Argenta <support@vaultx-crypto.com>", to: [recipient], subject, html }) });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.message || "Resend could not send the approval email.");
   return data.id || "";
@@ -78,7 +78,7 @@ export default {
       if (data.emailStatus && data.emailStatus !== "not_sent") return json({ error: "An approval email has already been started for this request." }, 409, headers);
       await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "approved", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
       try {
-        const emailId = await sendApprovalEmail(env, user.email ? { email: user.email } : user, data, id);
+        const recipient = await customerEmail(data.ownerUid, env);\n        const emailId = await sendApprovalEmail(env, recipient, data, id);
         const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId }, latest.updateTime);
         return json({ ok: true, status: "approved", emailSent: true }, 200, headers);
