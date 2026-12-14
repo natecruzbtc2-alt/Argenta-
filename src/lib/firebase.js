@@ -5,7 +5,7 @@ import { getFirestore } from 'firebase/firestore';
 // Firebase web-app configuration for the InteNegra/Argenta project.
 // These values identify the Firebase web app; access is enforced by Auth and Firestore rules.
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyBfkDJBp_of9CQhs9qXsWs5zUeQQxu3MAU',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyBfkDJBp_Of9CQhs9qXsWs5zUeQQxu3MAU',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'integra-58639.firebaseapp.com',
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'integra-58639',
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'integra-58639.firebasestorage.app',
