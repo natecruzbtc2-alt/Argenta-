@@ -35,3 +35,26 @@
 .admin-content>footer{border-top:1px solid #e1e9e1;margin-top:28px;padding-top:22px}
 @media(max-width:900px){.admin-app{grid-template-columns:215px minmax(0,1fr)}.admin-content{padding:26px 20px}}
 @media(max-width:650px){.admin-side{background:#123323;padding:16px}.admin-side nav{gap:5px}.admin-side nav button{border-radius:8px}.admin-content{padding:18px 13px}.admin-content>header h1{font-size:23px}.admin-box{padding:17px}.admin-hero{padding:23px}.admin-kpis article{border-radius:10px}}
+
+
+/* Operations console responsive and accessibility polish */
+.admin-app :is(a,button,input,select):focus-visible{outline:3px solid #82b992;outline-offset:3px}
+.admin-app button:disabled{cursor:not-allowed;opacity:.6}
+.admin-content{min-width:0}
+.admin-box{overflow:hidden}
+.admin-line,.admin-application,.admin-audit{min-width:0}
+.admin-audit code{max-width:100%;overflow-wrap:anywhere}
+.admin-scroll{max-width:100%;overscroll-behavior-inline:contain}
+.admin-content>header>div:last-child{flex-wrap:wrap}
+@media(max-width:650px){
+ .admin-side nav{padding-bottom:4px;scrollbar-width:thin}
+ .admin-side nav button{flex:0 0 auto}
+ .admin-content>header{flex-wrap:wrap}
+ .admin-content>header>div:last-child{flex-direction:row;align-items:center}
+ .admin-kpis article{min-width:0}
+ .admin-application>div:last-child{flex-wrap:wrap}
+ .admin-audit code{font-size:8px}
+ .admin-card-actions{min-width:0}
+ .admin-content>footer{line-height:1.7}
+}
+@media(prefers-reduced-motion:reduce){.admin-app *, .admin-app *::before,.admin-app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
