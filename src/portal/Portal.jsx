@@ -16,15 +16,21 @@ export default function Portal() {
   useEffect(()=>{if(!session||!db)return;let alive=true;(async()=>{
     try {
       const [p,admin]=await Promise.all([getDoc(doc(db,'customerProfiles',session.uid)),getDoc(doc(db,'adminUsers',session.uid))]);
-      const [a,t]=await Promise.all([
-        getDocs(query(collection(db,'bankAccounts'),where('ownerUid','==',session.uid))),
-        getDocs(query(collection(db,'paymentRequests'),where('ownerUid','==',session.uid),limit(8)))
-      ]);
       if(!alive)return;
       setProfile(p.exists()?p.data():null);
+      // Resolve admin access independently of customer dashboard data queries.
       setIsAdmin(admin.exists() && admin.data().enabled===true);
-      setAccounts(a.docs.map(x=>({id:x.id,...x.data()})));
-      setPayments(t.docs.map(x=>({id:x.id,...x.data()})));
+      try {
+        const [a,t]=await Promise.all([
+          getDocs(query(collection(db,'bankAccounts'),where('ownerUid','==',session.uid))),
+          getDocs(query(collection(db,'paymentRequests'),where('ownerUid','==',session.uid),limit(8)))
+        ]);
+        if(!alive)return;
+        setAccounts(a.docs.map(x=>({id:x.id,...x.data()})));
+        setPayments(t.docs.map(x=>({id:x.id,...x.data()})));
+      } catch(dataError) {
+        if(alive)setMessage(dataError.message);
+      }
     } catch(err) { if(alive)setMessage(err.message); }
   })();return()=>{alive=false}},[session]);
   async function authSubmit(e){e.preventDefault();setBusy(true);setMessage('');try{
