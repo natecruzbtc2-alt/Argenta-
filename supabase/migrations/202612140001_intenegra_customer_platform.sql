@@ -137,3 +137,22 @@ revoke update, delete on public.onboarding_applications from anon, authenticated
 grant select on public.customer_profiles, public.onboarding_applications, public.bank_accounts, public.issued_cards, public.payment_requests to authenticated;
 grant insert on public.onboarding_applications, public.payment_requests to authenticated;
 grant update (legal_name, preferred_name, phone_e164, country_code) on public.customer_profiles to authenticated;
+
+-- Keep the customer-facing application status in sync without allowing
+-- customers to self-approve or change the review outcome.
+create or replace function private.mark_customer_application_submitted()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.customer_profiles
+  set onboarding_status = 'submitted', updated_at = now()
+  where user_id = new.user_id
+    and onboarding_status = 'not_started';
+  return new;
+end;
+$$;
+revoke all on function private.mark_customer_application_submitted() from public, anon, authenticated;
+drop trigger if exists onboarding_application_submitted on public.onboarding_applications;
+create trigger onboarding_application_submitted
+after insert on public.onboarding_applications
+for each row execute function private.mark_customer_application_submitted();
