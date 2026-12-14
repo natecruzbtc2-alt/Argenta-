@@ -1,41 +1,217 @@
 rules_version = '2';
 service cloud.firestore {
- match /databases/{database}/documents {
-  function signedIn(){return request.auth != null;}
-  function owns(uid){return signedIn() && request.auth.uid == uid;}
-  function isAdmin(){return signedIn() && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) && get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.enabled == true;}
-  match /adminUsers/{uid}{allow read:if owns(uid);allow write:if false;}
-  match /customerProfiles/{uid}{
-   allow read:if owns(uid)||isAdmin();
-   allow create:if owns(uid)&&request.resource.data.keys().hasOnly(['userId','email','preferredName','onboardingStatus','createdAt'])&&request.resource.data.userId==uid&&request.resource.data.onboardingStatus=='not_started';
-   allow update:if (owns(uid)&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['legalName','countryCode','onboardingStatus'])&&request.resource.data.onboardingStatus in ['not_started','submitted'])||(isAdmin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onboardingStatus'])&&request.resource.data.onboardingStatus in ['approved','rejected','submitted']);
-   allow delete:if false;
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function isSupportedCurrency(currency) {
+      return currency in ['EUR', 'GBP', 'USD'];
+    }
+
+    function isDemoAccount(account) {
+      return account.ledgerMode == 'simulated'
+        && account.isRealFunds == false
+        && account.accountType == 'demo_balance';
+    }
+
+    match /adminUsers/{uid} {
+      allow read: if owns(uid);
+      // Admin membership is provisioned out-of-band; clients cannot grant access.
+      allow write: if false;
+    }
+
+    match /customerProfiles/{uid} {
+      allow read: if owns(uid) || isAdmin();
+      allow create: if owns(uid)
+        && request.resource.data.keys().hasOnly([
+          'userId', 'email', 'preferredName', 'onboardingStatus', 'createdAt'
+        ])
+        && request.resource.data.userId == uid
+        && request.resource.data.onboardingStatus == 'not_started';
+      allow update: if (
+          owns(uid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['legalName', 'countryCode', 'onboardingStatus'])
+          && request.resource.data.onboardingStatus in ['not_started', 'submitted']
+        ) || (
+          isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['onboardingStatus'])
+          && request.resource.data.onboardingStatus in ['approved', 'rejected', 'submitted']
+        );
+      allow delete: if false;
+    }
+
+    match /onboardingApplications/{id} {
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'userId', 'countryCode', 'legalName', 'customerType', 'status', 'createdAt'
+        ])
+        && request.resource.data.status == 'submitted';
+      allow read: if (signedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'reviewedAt', 'reviewedBy'])
+        && request.resource.data.status in ['approved', 'rejected'];
+      allow delete: if false;
+    }
+
+    match /bankAccounts/{id} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'currency', 'accountReference', 'accountType', 'status',
+          'balanceMinor', 'ledgerMode', 'isRealFunds', 'createdBy', 'createdAt'
+        ])
+        && request.resource.data.ownerUid is string
+        && isSupportedCurrency(request.resource.data.currency)
+        && request.resource.data.accountReference is string
+        && request.resource.data.accountType == 'demo_balance'
+        && request.resource.data.status == 'active'
+        && request.resource.data.balanceMinor == 0
+        && request.resource.data.ledgerMode == 'simulated'
+        && request.resource.data.isRealFunds == false
+        && request.resource.data.createdBy == request.auth.uid;
+
+      // Only an enabled admin may adjust a simulated account. Live-money fields
+      // and account ownership are immutable from the client.
+      allow update: if isAdmin()
+        && isDemoAccount(resource.data)
+        && isDemoAccount(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['balanceMinor', 'lastCreditedAt', 'lastDebitedAt', 'lastAdjustedAt'])
+        && request.resource.data.balanceMinor is int
+        && request.resource.data.balanceMinor >= 0
+        && request.resource.data.balanceMinor <= 100000000000;
+
+      allow delete: if false;
+    }
+
+    match /paymentRequests/{id} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow write: if false;
+    }
+
+    match /accountLedger/{id} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+
+      // Admin ledger entries must point to a simulated account in the same
+      // atomic transaction. A ledger write can never mark funds as real.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'accountId', 'ownerUid', 'type', 'direction', 'amountMinor',
+          'currency', 'description', 'createdBy', 'createdByEmail',
+          'createdAt', 'isRealFunds'
+        ])
+        && request.resource.data.accountId is string
+        && request.resource.data.ownerUid is string
+        && request.resource.data.type in ['manual_credit', 'manual_debit']
+        && (
+          (request.resource.data.type == 'manual_credit' && request.resource.data.direction == 'credit')
+          || (request.resource.data.type == 'manual_debit' && request.resource.data.direction == 'debit')
+        )
+        && request.resource.data.amountMinor is int
+        && request.resource.data.amountMinor > 0
+        && request.resource.data.amountMinor <= 100000000
+        && isSupportedCurrency(request.resource.data.currency)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.isRealFunds == false
+        && getAfter(
+          /databases/$(database)/documents/bankAccounts/$(request.resource.data.accountId)
+        ).data.ownerUid == request.resource.data.ownerUid
+        && getAfter(
+          /databases/$(database)/documents/bankAccounts/$(request.resource.data.accountId)
+        ).data.currency == request.resource.data.currency
+        && isDemoAccount(getAfter(
+          /databases/$(database)/documents/bankAccounts/$(request.resource.data.accountId)
+        ).data);
+
+      allow update, delete: if false;
+    }
+
+    match /withdrawalRequests/{id} {
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'amountMinor', 'currency', 'destinationLabel',
+          'status', 'emailStatus', 'createdAt'
+        ])
+        && request.resource.data.amountMinor is int
+        && request.resource.data.amountMinor > 0
+        && request.resource.data.amountMinor <= 100000000
+        && isSupportedCurrency(request.resource.data.currency)
+        && request.resource.data.destinationLabel is string
+        && request.resource.data.destinationLabel.size() <= 100
+        && request.resource.data.status == 'pending'
+        && request.resource.data.emailStatus == 'not_sent';
+
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+
+      allow update: if isAdmin() && (
+        (
+          resource.data.status == 'pending'
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'reviewedBy', 'reviewedAt', 'emailStatus'])
+          && (!('emailStatus' in request.resource.data) || request.resource.data.emailStatus == 'sending')
+        ) || (
+          resource.data.status == 'approved'
+          && resource.data.emailStatus == 'sending'
+          && request.resource.data.status == 'approved'
+          && request.resource.data.emailStatus in ['sent', 'failed']
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['emailStatus', 'emailSentAt', 'emailProviderId'])
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /internalTestCards/{id} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.kind == 'internal_test_reference'
+        && request.resource.data.isPaymentCard == false
+        && request.resource.data.status == 'pending'
+        && request.resource.data.reference is string
+        && request.resource.data.reference.size() == 16
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'customerName', 'reference', 'label', 'expiryMonth',
+          'expiryYear', 'status', 'kind', 'isPaymentCard', 'createdBy',
+          'createdAt', 'updatedAt'
+        ]);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'updatedAt', 'updatedBy'])
+        && request.resource.data.status in ['active', 'frozen', 'cancelled'];
+      allow delete: if false;
+    }
+
+    match /adminAuditLog/{id} {
+      allow create: if isAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'actorUid', 'actorEmail', 'action', 'details', 'createdAt'
+        ]);
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
-  match /onboardingApplications/{id}{
-   allow create:if signedIn()&&request.resource.data.userId==request.auth.uid&&request.resource.data.keys().hasOnly(['userId','countryCode','legalName','customerType','status','createdAt'])&&request.resource.data.status=='submitted';
-   allow read:if (signedIn()&&resource.data.userId==request.auth.uid)||isAdmin();
-   allow update:if isAdmin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','reviewedBy'])&&request.resource.data.status in ['approved','rejected'];
-   allow delete:if false;
-  }
-  match /bankAccounts/{id}{allow read:if (signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();allow create:if isAdmin()&&request.resource.data.keys().hasOnly(['ownerUid','currency','accountReference','accountType','status','balanceMinor','ledgerMode','isRealFunds','createdBy','createdAt'])&&request.resource.data.ownerUid is string&&request.resource.data.currency in ['EUR','GBP','USD']&&request.resource.data.accountReference is string&&request.resource.data.accountType=='demo_balance'&&request.resource.data.status=='active'&&request.resource.data.balanceMinor==0&&request.resource.data.ledgerMode=='simulated'&&request.resource.data.isRealFunds==false&&request.resource.data.createdBy==request.auth.uid;allow update:if isAdmin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balanceMinor','lastCreditedAt'])&&request.resource.data.balanceMinor is int&&request.resource.data.balanceMinor>=0;allow delete:if false;}
-  match /paymentRequests/{id}{allow read:if (signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();allow write:if false;}
-  match /accountLedger/{id}{allow read:if (signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();allow create:if isAdmin()&&request.resource.data.keys().hasOnly(['accountId','ownerUid','type','direction','amountMinor','currency','description','createdBy','createdByEmail','createdAt','isRealFunds'])&&request.resource.data.accountId is string&&request.resource.data.ownerUid is string&&request.resource.data.type=='manual_credit'&&request.resource.data.direction=='credit'&&request.resource.data.amountMinor is int&&request.resource.data.amountMinor>0&&request.resource.data.amountMinor<=100000000&&request.resource.data.currency in ['EUR','GBP','USD']&&request.resource.data.createdBy==request.auth.uid&&request.resource.data.isRealFunds==false;allow update,delete:if false;}
-  match /withdrawalRequests/{id}{
-   allow create:if signedIn()&&request.resource.data.ownerUid==request.auth.uid&&request.resource.data.keys().hasOnly(['ownerUid','amountMinor','currency','destinationLabel','status','emailStatus','createdAt'])&&request.resource.data.amountMinor is int&&request.resource.data.amountMinor>0&&request.resource.data.amountMinor<=100000000&&request.resource.data.currency in ['EUR','GBP','USD']&&request.resource.data.destinationLabel is string&&request.resource.data.destinationLabel.size()<=100&&request.resource.data.status=='pending'&&request.resource.data.emailStatus=='not_sent';
-   allow read:if (signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();
-   allow update:if isAdmin()&&((resource.data.status=='pending'&&request.resource.data.status in ['approved','rejected']&&request.resource.data.reviewedBy==request.auth.uid&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedBy','reviewedAt','emailStatus'])&&(!('emailStatus' in request.resource.data)||request.resource.data.emailStatus=='sending'))||(resource.data.status=='approved'&&resource.data.emailStatus=='sending'&&request.resource.data.status=='approved'&&request.resource.data.emailStatus in ['sent','failed']&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['emailStatus','emailSentAt','emailProviderId'])));
-   allow delete:if false;
-  }
-  match /internalTestCards/{id}{
-   allow read:if (signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();
-   allow create:if isAdmin()&&request.resource.data.kind=='internal_test_reference'&&request.resource.data.isPaymentCard==false&&request.resource.data.status=='pending'&&request.resource.data.reference is string&&request.resource.data.reference.size()==16&&request.resource.data.keys().hasOnly(['ownerUid','customerName','reference','label','expiryMonth','expiryYear','status','kind','isPaymentCard','createdBy','createdAt','updatedAt']);
-   allow update:if isAdmin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','updatedBy'])&&request.resource.data.status in ['active','frozen','cancelled'];
-   allow delete:if false;
-  }
-  match /adminAuditLog/{id}{
-   allow create:if isAdmin()&&request.resource.data.actorUid==request.auth.uid&&request.resource.data.keys().hasOnly(['actorUid','actorEmail','action','details','createdAt']);
-   allow read:if isAdmin();allow update,delete:if false;
-  }
-  match /{document=**}{allow read,write:if false;}
- }
 }
