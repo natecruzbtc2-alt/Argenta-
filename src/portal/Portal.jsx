@@ -12,7 +12,7 @@ export default function Portal() {
   const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
   const [profile,setProfile]=useState(null),[accounts,setAccounts]=useState([]),[payments,setPayments]=useState([]),[isAdmin,setIsAdmin]=useState(false);
 
-  useEffect(()=>{if(!auth)return;return onAuthStateChanged(auth,user=>setSession(user||null));},[]);
+  useEffect(()=>{if(!auth)return;return onAuthStateChanged(auth,user=>{setSession(user||null);setIsAdmin(false)});},[]);
   useEffect(()=>{if(!session||!db)return;let alive=true;(async()=>{
     try {
       const [p,admin]=await Promise.all([getDoc(doc(db,'customerProfiles',session.uid)),getDoc(doc(db,'adminUsers',session.uid))]);
