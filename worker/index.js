@@ -36,7 +36,14 @@ async function identify(token, env) {
   if (!user || user.emailVerified !== true || !user.email) throw new Error("A verified customer email is required.");
   return user;
 }
-async function customerEmail(uid, env) {\n  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localId: [uid] }) });\n  if (!r.ok) throw new Error("The customer account could not be verified.");\n  const user = (await r.json()).users?.[0];\n  if (!user?.email || user.emailVerified !== true) throw new Error("The customer must have a verified email address.");\n  return user.email;\n}\nasync function sendApprovalEmail(env, recipient, request, id) {
+async function customerEmail(uid, env) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localId: [uid] }) });
+  if (!r.ok) throw new Error("The customer account could not be verified.");
+  const user = (await r.json()).users?.[0];
+  if (!user?.email || user.emailVerified !== true) throw new Error("The customer must have a verified email address.");
+  return user.email;
+}
+async function sendApprovalEmail(env, recipient, request, id) {
   const amount = (Number(request.amountMinor) / 100).toFixed(2);
   const currency = String(request.currency || "EUR");
   const destination = String(request.destinationLabel || "Your saved withdrawal destination");
@@ -78,7 +85,8 @@ export default {
       if (data.emailStatus && data.emailStatus !== "not_sent") return json({ error: "An approval email has already been started for this request." }, 409, headers);
       await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "approved", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
       try {
-        const recipient = await customerEmail(data.ownerUid, env);\n        const emailId = await sendApprovalEmail(env, recipient, data, id);
+        const recipient = await customerEmail(data.ownerUid, env);
+        const emailId = await sendApprovalEmail(env, recipient, data, id);
         const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId }, latest.updateTime);
         return json({ ok: true, status: "approved", emailSent: true }, 200, headers);
