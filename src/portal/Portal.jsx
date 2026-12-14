@@ -14,24 +14,34 @@ export default function Portal() {
 
   useEffect(()=>{if(!auth)return;return onAuthStateChanged(auth,user=>{setSession(user||null);setIsAdmin(false)});},[]);
   useEffect(()=>{if(!session||!db)return;let alive=true;(async()=>{
+    // Check the administrator allowlist independently of all customer-data reads.
     try {
-      const [p,admin]=await Promise.all([getDoc(doc(db,'customerProfiles',session.uid)),getDoc(doc(db,'adminUsers',session.uid))]);
+      const admin=await getDoc(doc(db,'adminUsers',session.uid));
+      if(!alive)return;
+      const enabled=admin.exists() && admin.data().enabled===true;
+      setIsAdmin(enabled);
+      if(!enabled)setMessage(`Admin access is not enabled for this signed-in UID: ${session.uid}`);
+    } catch(adminError) {
+      if(alive){setIsAdmin(false);setMessage(`Admin access check failed: ${adminError.code||adminError.message}`);}
+    }
+    try {
+      const p=await getDoc(doc(db,'customerProfiles',session.uid));
       if(!alive)return;
       setProfile(p.exists()?p.data():null);
-      // Resolve admin access independently of customer dashboard data queries.
-      setIsAdmin(admin.exists() && admin.data().enabled===true);
-      try {
-        const [a,t]=await Promise.all([
-          getDocs(query(collection(db,'bankAccounts'),where('ownerUid','==',session.uid))),
-          getDocs(query(collection(db,'paymentRequests'),where('ownerUid','==',session.uid),limit(8)))
-        ]);
-        if(!alive)return;
-        setAccounts(a.docs.map(x=>({id:x.id,...x.data()})));
-        setPayments(t.docs.map(x=>({id:x.id,...x.data()})));
-      } catch(dataError) {
-        if(alive)setMessage(dataError.message);
-      }
-    } catch(err) { if(alive)setMessage(err.message); }
+    } catch(profileError) {
+      if(alive)setMessage(`Customer profile read failed: ${profileError.code||profileError.message}`);
+    }
+    try {
+      const [a,t]=await Promise.all([
+        getDocs(query(collection(db,'bankAccounts'),where('ownerUid','==',session.uid))),
+        getDocs(query(collection(db,'paymentRequests'),where('ownerUid','==',session.uid),limit(8)))
+      ]);
+      if(!alive)return;
+      setAccounts(a.docs.map(x=>({id:x.id,...x.data()})));
+      setPayments(t.docs.map(x=>({id:x.id,...x.data()})));
+    } catch(dataError) {
+      if(alive)setMessage(dataError.code||dataError.message);
+    }
   })();return()=>{alive=false}},[session]);
   async function authSubmit(e){e.preventDefault();setBusy(true);setMessage('');try{
     if(mode==='signup'){
