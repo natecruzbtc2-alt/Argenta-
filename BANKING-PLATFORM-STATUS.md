@@ -4,6 +4,8 @@
 
 - Firebase project selected: `integra-58639`.
 - Replaced the customer portal's Supabase authentication and data calls with Firebase Authentication and Cloud Firestore.
+- Added Google popup sign-in with `GoogleAuthProvider`, account selection prompt, and first-login customer profile creation.
+- The supplied Firebase config contains a `web` app ID (`1:...:web:...`), which confirms the Firebase web app is already registered in project `integra-58639`; no duplicate web app was created.
 - Added Firebase web SDK initialisation and environment variable documentation.
 - Added restrictive Firestore rules: customers can read their own profile, create their own onboarding application, and read only records explicitly assigned to their UID. Customers cannot create bank accounts, write payment records, alter ledger data or issue cards.
 - Added Firebase Hosting configuration and project alias.
@@ -13,10 +15,11 @@
 
 ## One-time Firebase setup still required
 
-1. In Firebase Console for `integra-58639`, enable **Authentication → Sign-in method → Email/Password**.
-2. Create the **Cloud Firestore** database in the required region. Do not choose test mode; the repository's restrictive rules are intended to be deployed.
-3. In GitHub repository Settings → Secrets and variables → Actions, add repository secret `FIREBASE_SERVICE_ACCOUNT` containing a service-account JSON with the necessary Firebase Hosting and Firestore Rules deployment permissions.
-4. Push to `main` or manually run the workflow. The workflow deploys the site and `firestore.rules`.
+1. In Firebase Console for `integra-58639`, enable **Authentication → Sign-in method → Google** (choose a support email) and **Email/Password** if retaining password login.
+2. Under **Authentication → Settings → Authorized domains**, add the final app hostname (and `localhost` for local development).
+3. Create the **Cloud Firestore** database in the required region. Do not choose test mode; the repository's restrictive rules are intended to be deployed.
+4. In GitHub repository Settings → Secrets and variables → Actions, add repository secret `FIREBASE_SERVICE_ACCOUNT` containing a service-account JSON with the necessary Firebase Hosting and Firestore Rules deployment permissions.
+5. Push to `main` or manually run the workflow. The workflow deploys the site and `firestore.rules`.
 
 Do not paste a service-account JSON, private key, or other admin credential into chat or commit it to the repository. Use the GitHub Actions secret.
 
