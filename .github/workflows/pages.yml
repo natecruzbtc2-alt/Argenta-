@@ -1,4 +1,4 @@
-name: Deploy Argenta site to GitHub Pages
+name: Build and deploy InteNegra to Firebase
 
 on:
   push:
@@ -7,15 +7,14 @@ on:
 
 permissions:
   contents: read
-  pages: write
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: firebase-production
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -24,26 +23,23 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install dependencies
         run: npm install
       - name: Test banking domain module
         run: npm test
       - name: Build site
         run: npm run build
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        env:
+          VITE_FIREBASE_API_KEY: "AIzaSyBfkDJBp_Of9CQhs9qXsWs5zUeQQxu3MAU"
+          VITE_FIREBASE_AUTH_DOMAIN: "integra-58639.firebaseapp.com"
+          VITE_FIREBASE_PROJECT_ID: "integra-58639"
+          VITE_FIREBASE_STORAGE_BUCKET: "integra-58639.firebasestorage.app"
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "679945486124"
+          VITE_FIREBASE_APP_ID: "1:679945486124:web:44e0ed12f4e7f9a0353689"
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
         with:
-          path: ./dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Deploy Hosting and Firestore security rules
+        run: npx --yes firebase-tools deploy --only hosting,firestore:rules --project integra-58639
