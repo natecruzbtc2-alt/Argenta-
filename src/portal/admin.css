@@ -58,3 +58,34 @@
  .admin-content>footer{line-height:1.7}
 }
 @media(prefers-reduced-motion:reduce){.admin-app *, .admin-app *::before,.admin-app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* InteNegra operations workspace */
+.admin-app{--admin-ink:#172b22;--admin-green:#155b43;--admin-muted:#78877d;background:#f4f7f4;color:var(--admin-ink);font-family:'DM Sans',sans-serif}
+.admin-side{background:linear-gradient(165deg,#102d21 0%,#174832 58%,#10291e 100%);padding:28px 18px}
+.admin-side>a{font-size:22px;letter-spacing:-.5px}
+.admin-side>a small{font-size:8px;letter-spacing:1.8px}
+.admin-content{max-width:1680px;padding:38px clamp(18px,4vw,62px)}
+.admin-content>header h1{font-size:32px;letter-spacing:-1.2px}
+.admin-hero{border-radius:18px;padding:38px;background:radial-gradient(ellipse at 90% 0%,#4b8765 0,transparent 38%),linear-gradient(120deg,#194a34,#102d21)}
+.admin-hero h2{font-size:29px;letter-spacing:-1px}
+.admin-kpis article,.admin-box{border-radius:15px;border-color:#e2ebe4;box-shadow:0 12px 34px #183b2608}
+.admin-kpis article{padding:22px}
+.admin-kpis b{font-size:30px;letter-spacing:-1px}
+.admin-box{padding:25px}
+.admin-box h3{font-size:16px}
+.admin-line{padding:15px 0}
+.admin-line b{font-size:11px}
+.admin-line small{font-size:9px}
+.admin-message{border-radius:10px}
+.admin-warning{border-radius:9px;line-height:1.7}
+.admin-issue input,.admin-issue select,.admin-search{border-radius:9px;min-height:44px}
+.admin-issue button{border-radius:9px;min-height:44px;background:#155b43}
+.refresh,.admin-application button,.admin-card-actions button{border-radius:9px;min-height:38px}
+.test-pill{border-radius:30px}
+.admin-card-face{border-radius:16px;background:radial-gradient(ellipse at 90% 0%,#609875 0,transparent 40%),linear-gradient(130deg,#194b35,#0d2c20)}
+.admin-content>footer{font-size:8px;letter-spacing:1px}
+.admin-app :is(a,button,input,select):focus-visible{outline:3px solid #82b99a;outline-offset:3px}
+.admin-app button{transition:transform .16s,background .16s}
+.admin-app button:not(:disabled):hover{transform:translateY(-1px)}
+@media(max-width:650px){.admin-side{padding:16px}.admin-content{padding:20px 13px}.admin-content>header h1{font-size:24px}.admin-hero{padding:24px}.admin-box{padding:17px}.admin-kpis{gap:9px}}
