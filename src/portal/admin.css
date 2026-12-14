@@ -2,7 +2,7 @@
 @media(max-width:900px){.admin-app{grid-template-columns:205px 1fr}.admin-kpis{grid-template-columns:repeat(2,1fr)}.admin-issue{grid-template-columns:1fr 1fr}.admin-issue button{grid-column:1/-1;justify-content:center}.admin-card{grid-template-columns:1fr}.admin-audit{grid-template-columns:1fr;gap:5px}}
 @media(max-width:650px){.admin-app{display:block}.admin-side{position:relative;height:auto;min-height:0;padding:14px}.admin-who{padding:12px;margin:8px 0}.admin-side nav{display:flex;overflow:auto}.admin-side nav button{white-space:nowrap;padding:10px}.admin-exit{display:none}.admin-content{padding:18px 12px}.admin-content>header{align-items:flex-start;gap:10px}.admin-content>header h1{font-size:21px}.admin-content>header>div:last-child{flex-direction:column;align-items:flex-end}.admin-kpis{gap:8px}.admin-kpis article{padding:13px}.admin-issue{grid-template-columns:1fr}.admin-issue button{grid-column:auto}.admin-application{align-items:flex-start;flex-direction:column}.admin-card{grid-template-columns:1fr}.admin-card-face{min-width:0}.admin-card-actions>div{display:flex;flex-wrap:wrap}}
 
-/* Argenta operations console visual refresh */
+/* InteNegra operations console visual refresh */
 .admin-app{background:#f2f5f1;color:#1c3025;grid-template-columns:258px minmax(0,1fr);font-family:'DM Sans',sans-serif}
 .admin-side{background:linear-gradient(180deg,#102e21 0%,#173b2b 55%,#10291e 100%);padding:30px 19px;border-right:1px solid #244a36}
 .admin-side>a{font-size:23px;letter-spacing:1.5px;padding:8px 12px}
