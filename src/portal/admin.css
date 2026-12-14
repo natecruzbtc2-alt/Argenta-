@@ -35,3 +35,40 @@
 .admin-content>footer{border-top:1px solid #e1e9e1;margin-top:28px;padding-top:22px}
 @media(max-width:900px){.admin-app{grid-template-columns:215px minmax(0,1fr)}.admin-content{padding:26px 20px}}
 @media(max-width:650px){.admin-side{background:#123323;padding:16px}.admin-side nav{gap:5px}.admin-side nav button{border-radius:8px}.admin-content{padding:18px 13px}.admin-content>header h1{font-size:23px}.admin-box{padding:17px}.admin-hero{padding:23px}.admin-kpis article{border-radius:10px}}
+
+
+/* Argenta premium operations workspace */
+.admin-app{background:#f2f5f2;color:#17271f;grid-template-columns:270px minmax(0,1fr);font-family:'DM Sans',sans-serif}
+.admin-side{background:linear-gradient(165deg,#0e2b1e,#173f2c 58%,#0b241a);padding:34px 21px}
+.admin-side>a{font-size:25px;letter-spacing:1px}
+.admin-side nav{gap:7px;margin-top:25px}
+.admin-side nav button{min-height:47px;border-radius:10px;font-size:12px;padding:0 14px}
+.admin-side nav button.selected,.admin-side nav button:hover{background:#244f37;box-shadow:inset 3px 0 #b8d6bf}
+.admin-content{padding:42px clamp(24px,4.5vw,76px);max-width:1700px}
+.admin-content>header{padding-bottom:27px;margin-bottom:30px}
+.admin-content>header h1{font-size:34px;letter-spacing:-1.4px}
+.admin-content>header small{font-size:9px;letter-spacing:1.8px}
+.admin-box,.admin-kpis article{border:1px solid #e1e9e2;border-radius:15px;box-shadow:0 10px 30px #173d2608}
+.admin-box{padding:27px;margin-bottom:20px}
+.admin-box h3{font-size:17px}
+.admin-kpis{gap:16px;margin:20px 0}
+.admin-kpis article{padding:23px;gap:13px}
+.admin-kpis small{font-size:9px;letter-spacing:1.2px}
+.admin-kpis b{font-size:31px;letter-spacing:-1px}
+.admin-hero{padding:38px;border-radius:18px;background:radial-gradient(ellipse at 88% 0%,#477c5a 0,transparent 42%),linear-gradient(125deg,#173e2b,#0b281c);box-shadow:0 18px 40px #153b2520}
+.admin-hero h2{font-size:30px;letter-spacing:-1px}
+.admin-hero p{font-size:12px;color:#d0ded2}
+.admin-search{border-radius:10px;background:#fff;min-height:45px}
+.admin-scroll{border:1px solid #e7ede8;border-radius:11px}
+.admin-scroll th{font-size:9px;padding:15px;background:#f4f7f4}
+.admin-scroll td{font-size:11px;padding:16px 14px}
+.admin-issue input,.admin-issue select{min-height:47px;border-radius:9px;font-size:11px}
+.admin-issue button{min-height:47px;border-radius:9px;font-size:10px}
+.admin-application{padding:18px 0}
+.admin-application b{font-size:14px}
+.admin-application button,.admin-card-actions button,.refresh{min-height:38px;border-radius:9px;padding-inline:13px}
+.admin-card-face{min-height:190px;border-radius:17px;padding:25px;background:radial-gradient(ellipse at 90% 0%,#5c906c 0,transparent 40%),linear-gradient(130deg,#163f2c,#0b291e);box-shadow:0 18px 34px #173b2522}
+.admin-card-actions{gap:12px}
+.admin-content>footer{font-size:9px;line-height:1.7}
+@media(max-width:900px){.admin-app{grid-template-columns:220px minmax(0,1fr)}.admin-content{padding:26px 20px}}
+@media(max-width:650px){.admin-side{padding:17px}.admin-side nav{margin-top:12px}.admin-content{padding:20px 14px}.admin-content>header h1{font-size:25px}.admin-box{padding:18px}.admin-hero{padding:25px}.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-kpis article{padding:15px}.admin-kpis b{font-size:24px}}
