@@ -6,7 +6,8 @@ function fundedLedger() {
   let ledger = createLedger();
   ledger = openAccount(ledger, { accountId: "customer-1", customerId: "user-1" });
   ledger = openAccount(ledger, { accountId: "customer-2", customerId: "user-2" });
-  // Test-only fixture: seed a balanced opening journal.
+  ledger = openAccount(ledger, { accountId: "treasury", customerId: "system" });
+  // Test-only fixture: two customer liabilities balanced by a treasury debit.
   ledger = {
     ...ledger,
     journals: [{
@@ -15,7 +16,8 @@ function fundedLedger() {
       currency: "EUR",
       entries: [
         { accountId: "customer-1", side: "credit", amountMinor: 25000 },
-        { accountId: "customer-2", side: "debit", amountMinor: 25000 },
+        { accountId: "customer-2", side: "credit", amountMinor: 25000 },
+        { accountId: "treasury", side: "debit", amountMinor: 50000 },
       ],
     }],
   };
@@ -34,7 +36,7 @@ test("internal transfer posts equal debit and credit entries", () => {
     reference: "Invoice 42",
   });
   assert.equal(getBalance(next, "customer-1"), 20000);
-  assert.equal(getBalance(next, "customer-2"), -20000);
+  assert.equal(getBalance(next, "customer-2"), 30000);
   const posted = next.journals.at(-1);
   assert.equal(posted.entries[0].amountMinor, posted.entries[1].amountMinor);
 });
