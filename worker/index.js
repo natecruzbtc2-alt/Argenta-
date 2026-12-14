@@ -33,7 +33,7 @@ async function identify(token, env) {
   if (!r.ok) throw new Error("Your sign-in session could not be verified.");
   const data = await r.json();
   const user = data.users?.[0];
-  if (!user || user.emailVerified !== true || !user.email) throw new Error("A verified customer email is required.");
+  if (!user || !user.email) throw new Error("The administrator account could not be verified.");
   return user;
 }
 async function customerEmail(uid, env) {
