@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, addDoc, query, where, orderBy, limit, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, addDoc, query, where, limit, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { ShieldCheck, ArrowRight, LogOut, Wallet, CreditCard, ArrowUpRight, AlertCircle } from 'lucide-react';
 import './portal.css';
@@ -16,8 +16,8 @@ export default function Portal() {
     try {
       const p=await getDoc(doc(db,'customerProfiles',session.uid));
       const [a,t]=await Promise.all([
-        getDocs(query(collection(db,'bankAccounts'),where('ownerUid','==',session.uid),orderBy('createdAt','desc'))),
-        getDocs(query(collection(db,'paymentRequests'),where('ownerUid','==',session.uid),orderBy('createdAt','desc'),limit(8)))
+        getDocs(query(collection(db,'bankAccounts'),where('ownerUid','==',session.uid))),
+        getDocs(query(collection(db,'paymentRequests'),where('ownerUid','==',session.uid),limit(8)))
       ]);
       if(!alive)return;
       setProfile(p.exists()?p.data():null);
