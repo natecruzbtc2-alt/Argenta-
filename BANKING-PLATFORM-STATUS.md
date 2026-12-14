@@ -1,33 +1,26 @@
-# InteNegra / Argenta — banking platform status
+# InteNegra / Argenta — platform build status
 
-## Current repository state
+## Implemented in GitHub
 
-The existing application is an investor-relations website built with React and Vite. It is not a banking system and has no customer identity service, persistent database, core ledger, payment rail, card issuer, compliance case management, or production operations environment.
+- Added a customer portal route at ?portal=banking, linked from the main site.
+- Added Supabase Auth sign-up, sign-in, session persistence and sign-out integration.
+- Added customer onboarding submission and customer-only views for profiles, accounts and payment requests.
+- Added a dedicated Supabase migration for customer profiles, onboarding applications, bank accounts, card metadata, payment requests, private ledger journals/entries and audit events.
+- Enabled row-level security and restricted customer-facing writes. Customers cannot create accounts, change balances, issue cards, post ledger entries or settle payments.
+- Card schema excludes PAN, CVV, PIN and authentication data.
+- Added .env.example. Only a Supabase URL and publishable key are intended for the browser.
+- Kept the standalone customer portal reachable through a query route to work with GitHub Pages static hosting.
 
-## Work started
+## Infrastructure blocker
 
-- Added a deterministic, immutable double-entry ledger domain module.
-- Amounts use integer minor units, not floating-point currency values.
-- Internal transfers validate account status, currency, positive amount, available balance, balanced debit/credit entries, and idempotency keys.
-- Added Node.js unit tests for balanced posting, idempotency, insufficient funds, and currency mismatch.
+The connected Supabase organization has two active free projects and cannot create a third. The existing deposit-board project contains unrelated records. The other existing project contains legacy financial/crypto tables, including password-like columns, floating-point balances and tables without row-level security. Neither existing project was modified or selected.
 
-This ledger module is a development exercise only. It is in-memory, has no database transaction guarantees or durable audit trail, and must not be used for real customer balances or payments.
+A dedicated Supabase project must be provisioned before customer registration or data storage can operate. The organization owner must upgrade the organization or free an existing project only after confirming it is safe to remove. Then apply the SQL migration and configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.
 
-## Production architecture required
+## Not production-ready
 
-1. **Legal entity and permissions:** independently verify each entity, regulator, licence number, permitted activities, passporting/branch permissions, and the countries in scope.
-2. **Identity and access:** managed authentication, MFA/passkeys, session controls, customer and staff roles, recovery, and privileged-access monitoring.
-3. **Core ledger:** durable double-entry journal in a transactional database; immutable audit events; concurrency controls; reconciliation; reversals; maker-checker approvals; end-of-day controls.
-4. **Payments:** authorised payment institution/bank connectivity, SEPA scheme access through an eligible participant, sanctions and fraud screening, payment state machine, reconciliation, returns and exception handling.
-5. **Cards:** contracted issuer/processor, scheme sponsorship, tokenisation, card lifecycle controls, 3-D Secure, dispute handling and PCI DSS scope management. Never store CVV or raw PAN in this application.
-6. **Financial crime and compliance:** risk-based onboarding, KYC/KYB, beneficial ownership, sanctions/PEP screening, transaction monitoring, suspicious activity escalation, retention and regulatory reporting.
-7. **Security and resilience:** threat modelling, secure SDLC, secrets management, encryption, key management, vulnerability management, penetration testing, incident response, backups, disaster recovery and operational resilience.
-8. **Governance:** data protection impact assessment, GDPR controls, outsourcing/vendor oversight, complaints, customer disclosures and independent assurance.
+This is not a live bank. It has no core banking provider, SEPA/payment scheme connectivity, card issuer, KYC/AML or sanctions vendor, settlement system, safeguarding arrangement or production operations environment. No live money movement, live account balances, card issuance or deposit-taking is enabled. Independent legal, regulatory, security and operational review is required before production use.
 
-## Release gates
+## Legal and naming
 
-No live deposits, withdrawals, transfers, cards, or claims that the service is a licensed bank until the legal permissions, contracts, production controls, independent testing, and operational readiness have been verified. Use sandbox/test credentials for integration development.
-
-## Naming
-
-InteNegra is the proposed company/brand name supplied for this project. Argenta is the proposed banking product brand. Neither this repository nor this document establishes company registration, trademark ownership, regulatory authorisation, or affiliation with any existing Argenta entity.
+InteNegra is the proposed company/brand name supplied for the project. Argenta is the proposed banking product brand. This repository does not establish company registration, trademark ownership, regulatory permissions or affiliation with any existing Argenta group.
