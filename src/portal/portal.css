@@ -153,3 +153,28 @@
 .bank-auth-page .simulation-banner{width:min(1160px,88%);margin:14px auto 0}
 .bank-dashboard-page .simulation-banner{margin-top:16px}
 @media(max-width:700px){.simulation-banner{width:calc(100% - 32px);font-size:9px;padding:11px 12px;align-items:flex-start}.bank-auth-page .simulation-banner{width:88%}}
+
+
+/* Responsive and accessibility polish */
+.bank-portal :is(a,button,input,select):focus-visible{outline:3px solid #79a987;outline-offset:3px}
+.bank-portal button:disabled{cursor:not-allowed;opacity:.62}
+.bank-portal input,.bank-portal select{min-width:0;max-width:100%}
+.bank-portal .bank-message{overflow-wrap:anywhere;border-radius:9px}
+.bank-dashboard-page .data-panel,.bank-dashboard-page .onboarding-panel,.bank-dashboard-page .overview-metrics article{min-width:0}
+.bank-dashboard-page .data-row{min-width:0;flex-wrap:wrap}
+.bank-dashboard-page .data-main{min-width:0;overflow-wrap:anywhere}
+.bank-dashboard-page .data-meta,.bank-dashboard-page .status-tag{white-space:nowrap}
+@media(max-width:700px){
+ .bank-dashboard-page>.portal-header{padding:0 16px}
+ .bank-dashboard-page .header-actions{min-width:0}
+ .bank-dashboard-page .icon-action{white-space:nowrap}
+ .bank-dashboard-page .section-heading{align-items:flex-start;gap:10px}
+ .bank-dashboard-page .section-heading>span{text-align:right}
+ .bank-dashboard-page .data-row{align-items:center}
+ .bank-dashboard-page .data-meta{margin-left:auto}
+ .bank-dashboard-page .bank-card{width:100%;max-width:100%;overflow:hidden}
+ .bank-dashboard-page .card-number{font-size:clamp(10px,3vw,14px);letter-spacing:1.3px}
+ .bank-auth-page .auth-story{min-height:350px}
+ .bank-auth-page .auth-card-art{max-width:88%;right:2%}
+}
+@media(prefers-reduced-motion:reduce){.bank-portal *, .bank-portal *::before,.bank-portal *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
