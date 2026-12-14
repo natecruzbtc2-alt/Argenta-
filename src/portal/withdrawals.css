@@ -1,0 +1,26 @@
+.withdrawal-panel,.withdrawal-admin{background:#fff;border:1px solid #e5ece6;border-radius:12px;padding:22px;box-shadow:0 10px 30px #1a3a2410}
+.withdrawal-heading,.withdrawal-admin-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.withdrawal-heading small,.withdrawal-admin-head small{font-size:9px;font-weight:800;letter-spacing:1.5px;color:#43815d}
+.withdrawal-heading h2,.withdrawal-admin-head h2{font:700 22px Manrope,sans-serif;letter-spacing:-.7px;margin:7px 0}
+.withdrawal-heading p,.withdrawal-admin-head p{font-size:11px;color:#829087;margin:0;line-height:1.6}
+.withdrawal-icon{width:42px;height:42px;border-radius:12px;background:#eaf3ec;color:#176344;display:grid;place-items:center;flex:none}
+.withdrawal-form{display:grid;grid-template-columns:1fr 130px;gap:12px;margin-top:22px}
+.withdrawal-form label{display:grid;gap:7px;font-size:10px;font-weight:700;color:#596b5e}
+.withdrawal-form input,.withdrawal-form select{height:43px;padding:0 12px;border:1px solid #dfe8e0;border-radius:7px;background:#fbfdfb;color:#1b2e22;font:11px 'DM Sans',sans-serif;min-width:0}
+.withdrawal-destination{grid-column:1/-1}
+.withdrawal-form button{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 15px;border:0;border-radius:7px;background:#176344;color:#fff;font-size:11px;font-weight:700}
+.withdrawal-form button:disabled{opacity:.6;cursor:wait}
+.withdrawal-disclaimer{display:flex;align-items:flex-start;gap:8px;color:#8a7650;background:#fff9ed;border:1px solid #f2e7ce;border-radius:7px;padding:11px;margin:13px 0;font-size:9px;line-height:1.6}
+.withdrawal-disclaimer svg{flex:none;margin-top:1px}
+.withdrawal-message{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:7px;background:#edf6ef;color:#315f40;font-size:10px;line-height:1.5}
+.withdrawal-history{margin-top:24px}.withdrawal-history h3{font:700 14px Manrope;margin:0 0 10px}
+.withdrawal-history article,.withdrawal-admin-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid #edf1ed}
+.withdrawal-history article>div{display:grid;gap:4px;min-width:0}.withdrawal-history article b,.withdrawal-admin-main b{font:700 12px Manrope}.withdrawal-history article small,.withdrawal-admin-main small{font-size:9px;color:#89958c;overflow-wrap:anywhere}
+.withdrawal-status{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;border-radius:30px;background:#f0f3f0;color:#67736a;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+.withdrawal-status.pending{background:#fff5e4;color:#966b28}.withdrawal-status.approved{background:#eaf5ed;color:#34734b}.withdrawal-status.rejected{background:#fbefed;color:#a04d43}
+.withdrawal-empty{padding:22px;text-align:center;color:#929d94;font-size:10px}
+.withdrawal-admin-head{align-items:center;margin-bottom:15px}.withdrawal-admin-head button{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #dce6dc;background:#fff;color:#345641;font-size:10px}
+.withdrawal-admin-row{flex-wrap:wrap}.withdrawal-admin-main{display:flex;align-items:center;gap:12px;flex:1;min-width:230px}.withdrawal-admin-main>div{display:grid;gap:5px;min-width:0}
+.withdrawal-admin-state{display:grid;justify-items:start;gap:7px}.withdrawal-admin-state small{display:flex;align-items:center;gap:5px;color:#849086;font-size:9px}
+.withdrawal-admin-actions{display:flex;gap:7px}.withdrawal-admin-actions button{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #d7e5d9;background:#f2f8f3;color:#316a43;font-size:9px;font-weight:700}.withdrawal-admin-actions button.reject{border-color:#ecd9d6;background:#fff8f7;color:#9b5148}.withdrawal-admin-actions button:disabled{opacity:.5}
+@media(max-width:650px){.withdrawal-panel,.withdrawal-admin{padding:16px}.withdrawal-form{grid-template-columns:1fr 100px}.withdrawal-history article{align-items:flex-start}.withdrawal-admin-row{align-items:flex-start}.withdrawal-admin-actions{width:100%}.withdrawal-admin-actions button{flex:1;justify-content:center}}
