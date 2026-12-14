@@ -9,7 +9,7 @@ const accountRef=()=> 'DEMO-'+Array.from(crypto.getRandomValues(new Uint8Array(8
 
 export default function AdminDeposits({customers=[],user}){
  const [accounts,setAccounts]=useState([]),[entries,setEntries]=useState([]),[customer,setCustomer]=useState(''),[currency,setCurrency]=useState('EUR'),[accountId,setAccountId]=useState(''),[amount,setAmount]=useState(''),[note,setNote]=useState('Manual admin credit'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- const selectedAccounts=useMemo(()=>accounts.filter(a=>a.ownerUid===customer),[accounts,customer]);
+ const selectedAccounts=useMemo(()=>accounts.filter(a=>a.ownerUid===customer&&a.ledgerMode==='simulated'&&a.isRealFunds===false),[accounts,customer]);
  const selectedAccount=accounts.find(a=>a.id===accountId);
  async function refresh(){
   const [a,l]=await Promise.all([getDocs(query(collection(db,'bankAccounts'),limit(300))),getDocs(query(collection(db,'accountLedger'),limit(300)))]);
