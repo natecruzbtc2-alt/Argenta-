@@ -10,7 +10,7 @@ export default function WithdrawalPanel(){
  useEffect(()=>{refresh().catch(e=>setMessage(e.message));},[]);
  async function submit(e){e.preventDefault();const user=auth.currentUser;const minor=Math.round(Number(amount)*100);if(!user||!Number.isSafeInteger(minor)||minor<=0||minor>100000000||!destination.trim())return;setBusy(true);setMessage('');try{await addDoc(collection(db,'withdrawalRequests'),{ownerUid:user.uid,amountMinor:minor,currency,destinationLabel:destination.trim().slice(0,100),status:'pending',emailStatus:'not_sent',createdAt:serverTimestamp()});setAmount('');setDestination('');setMessage('Your withdrawal request has been submitted for administrator review. No funds have been transferred.');await refresh();}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  return <section className="withdrawal-panel">
-  <div className="withdrawal-heading"><div><small>WITHDRAWALS</small><h2>Request a withdrawal</h2><p>Submit a request for review by the Argenta operations team.</p></div><span className="withdrawal-icon"><ArrowDownToLine size={20}/></span></div>
+  <div className="withdrawal-heading"><div><small>WITHDRAWALS</small><h2>Request a withdrawal</h2><p>Submit a request for review by the InteNegra operations team.</p></div><span className="withdrawal-icon"><ArrowDownToLine size={20}/></span></div>
   <form className="withdrawal-form" onSubmit={submit}>
    <label>Amount<input required type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
    <label>Currency<select value={currency} onChange={e=>setCurrency(e.target.value)}><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="USD">USD</option></select></label>
