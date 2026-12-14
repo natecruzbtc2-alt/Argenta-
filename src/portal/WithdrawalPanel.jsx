@@ -1,12 +1,12 @@
 import React,{useEffect,useState} from 'react';
-import {addDoc,collection,getDocs,query,where,orderBy,limit,serverTimestamp} from 'firebase/firestore';
+import {addDoc,collection,getDocs,query,where,limit,serverTimestamp} from 'firebase/firestore';
 import {auth,db} from '../lib/firebase';
 import {ArrowDownToLine,Clock3,CheckCircle2,AlertCircle} from 'lucide-react';
 import './withdrawals.css';
 const money=(minor,currency)=>`${(Number(minor||0)/100).toFixed(2)} ${currency||'EUR'}`;
 export default function WithdrawalPanel(){
  const [items,setItems]=useState([]),[amount,setAmount]=useState(''),[currency,setCurrency]=useState('EUR'),[destination,setDestination]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- async function refresh(){const user=auth.currentUser;if(!user)return;const snap=await getDocs(query(collection(db,'withdrawalRequests'),where('ownerUid','==',user.uid),orderBy('createdAt','desc'),limit(25)));setItems(snap.docs.map(d=>({id:d.id,...d.data()})));}
+ async function refresh(){const user=auth.currentUser;if(!user)return;const snap=await getDocs(query(collection(db,'withdrawalRequests'),where('ownerUid','==',user.uid),limit(25)));setItems(snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));}
  useEffect(()=>{refresh().catch(e=>setMessage(e.message));},[]);
  async function submit(e){e.preventDefault();const user=auth.currentUser;const minor=Math.round(Number(amount)*100);if(!user||!Number.isSafeInteger(minor)||minor<=0||minor>100000000||!destination.trim())return;setBusy(true);setMessage('');try{await addDoc(collection(db,'withdrawalRequests'),{ownerUid:user.uid,amountMinor:minor,currency,destinationLabel:destination.trim().slice(0,100),status:'pending',emailStatus:'not_sent',createdAt:serverTimestamp()});setAmount('');setDestination('');setMessage('Your withdrawal request has been submitted for administrator review. No funds have been transferred.');await refresh();}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  return <section className="withdrawal-panel">
