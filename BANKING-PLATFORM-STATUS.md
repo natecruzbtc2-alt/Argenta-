@@ -1,26 +1,29 @@
 # InteNegra / Argenta — platform build status
 
-## Implemented in GitHub
+## Firebase integration committed
 
-- Added a customer portal route at ?portal=banking, linked from the main site.
-- Added Supabase Auth sign-up, sign-in, session persistence and sign-out integration.
-- Added customer onboarding submission and customer-only views for profiles, accounts and payment requests.
-- Added a dedicated Supabase migration for customer profiles, onboarding applications, bank accounts, card metadata, payment requests, private ledger journals/entries and audit events.
-- Enabled row-level security and restricted customer-facing writes. Customers cannot create accounts, change balances, issue cards, post ledger entries or settle payments.
-- Card schema excludes PAN, CVV, PIN and authentication data.
-- Added .env.example. Only a Supabase URL and publishable key are intended for the browser.
-- Kept the standalone customer portal reachable through a query route to work with GitHub Pages static hosting.
+- Firebase project selected: `integra-58639`.
+- Replaced the customer portal's Supabase authentication and data calls with Firebase Authentication and Cloud Firestore.
+- Added Firebase web SDK initialisation and environment variable documentation.
+- Added restrictive Firestore rules: customers can read their own profile, create their own onboarding application, and read only records explicitly assigned to their UID. Customers cannot create bank accounts, write payment records, alter ledger data or issue cards.
+- Added Firebase Hosting configuration and project alias.
+- Changed Vite output to the root path for Firebase Hosting.
+- Updated GitHub Actions to build/test and deploy Firebase Hosting plus Firestore rules.
+- The public Firebase web configuration is supplied to the build workflow. It is not an admin credential.
 
-## Infrastructure blocker
+## One-time Firebase setup still required
 
-The connected Supabase organization has two active free projects and cannot create a third. The existing deposit-board project contains unrelated records. The other existing project contains legacy financial/crypto tables, including password-like columns, floating-point balances and tables without row-level security. Neither existing project was modified or selected.
+1. In Firebase Console for `integra-58639`, enable **Authentication → Sign-in method → Email/Password**.
+2. Create the **Cloud Firestore** database in the required region. Do not choose test mode; the repository's restrictive rules are intended to be deployed.
+3. In GitHub repository Settings → Secrets and variables → Actions, add repository secret `FIREBASE_SERVICE_ACCOUNT` containing a service-account JSON with the necessary Firebase Hosting and Firestore Rules deployment permissions.
+4. Push to `main` or manually run the workflow. The workflow deploys the site and `firestore.rules`.
 
-A dedicated Supabase project must be provisioned before customer registration or data storage can operate. The organization owner must upgrade the organization or free an existing project only after confirming it is safe to remove. Then apply the SQL migration and configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.
+Do not paste a service-account JSON, private key, or other admin credential into chat or commit it to the repository. Use the GitHub Actions secret.
 
-## Not production-ready
+## Not production-ready / not a bank
 
-This is not a live bank. It has no core banking provider, SEPA/payment scheme connectivity, card issuer, KYC/AML or sanctions vendor, settlement system, safeguarding arrangement or production operations environment. No live money movement, live account balances, card issuance or deposit-taking is enabled. Independent legal, regulatory, security and operational review is required before production use.
+This is a customer-portal software foundation only. It does not create genuine deposit accounts, hold customer funds, calculate available balances, issue payment cards, move money, or settle payments. No live money movement, deposit-taking, or card issuance is enabled. A regulated core banking/issuer partner, KYC/AML and sanctions controls, safeguarding arrangements, operational controls, penetration testing and independent legal/regulatory review are still required before any real financial service is offered.
 
-## Legal and naming
+## Naming
 
-InteNegra is the proposed company/brand name supplied for the project. Argenta is the proposed banking product brand. This repository does not establish company registration, trademark ownership, regulatory permissions or affiliation with any existing Argenta group.
+InteNegra is the proposed company/brand name supplied for the project. Argenta is the proposed product brand. This repository does not establish company registration, trademark ownership, regulatory permissions or affiliation with any existing Argenta group.
