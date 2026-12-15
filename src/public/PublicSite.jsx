@@ -65,7 +65,7 @@ function Header({active}) {
     <Brand/>
     <nav aria-label="Main navigation">{pages.slice(1).map(p=><a key={p.path} className={active===p.path?'active':''} href={p.path}>{p.label}</a>)}</nav>
     <a className="in-client-link" href="/app">Client access <ArrowUpRight size={15}/></a>
-    <a className="in-mobile-menu" href="/crypto" aria-label="Explore crypto"><Menu size={20}/></a>
+    <details className="in-mobile-menu"><summary aria-label="Open navigation"><Menu size={20}/></summary><div className="in-mobile-links">{pages.map(p=><a key={p.path} href={p.path}>{p.label}</a>)}<a href="/app">Client access</a></div></details>
   </header>
 }
 
