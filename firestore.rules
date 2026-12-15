@@ -207,7 +207,7 @@ service cloud.firestore {
 
     match /cryptoWalletDestinations/{destinationId} {
       // Customers may read only an explicitly approved, active public destination.
-      allow get, list: if isAdmin() || resource.data.status == 'active';
+      allow get, list: if isAdmin() || (signedIn() && resource.data.status == 'active');
 
       // Exactly one canonical destination document exists per approved network.
       allow create: if isAdmin()
@@ -241,7 +241,12 @@ service cloud.firestore {
 
       // An admin may replace the canonical address only by first moving it
       // back into pending approval. This immediately hides it from customers.
-      allow update: if isAdmin() && (
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
+          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
+          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
+        ]) && (
         (
           resource.data.status in ['active', 'pending_approval']
           && request.resource.data.status == 'pending_approval'
