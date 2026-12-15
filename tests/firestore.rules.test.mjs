@@ -1,0 +1,151 @@
+import { readFileSync } from 'node:fs';
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertFails, assertSucceeds, initializeTestEnvironment
+} from '@firebase/rules-unit-testing';
+import {
+  collection, doc, getDoc, runTransaction, serverTimestamp, setDoc
+} from 'firebase/firestore';
+
+const projectId = 'demo-intenegra-rules';
+const [host, portText] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
+const port = Number(portText);
+let testEnv;
+
+before(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId,
+    firestore: {
+      host,
+      port,
+      rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+    }
+  });
+});
+
+after(async () => {
+  await testEnv?.cleanup();
+});
+
+async function seed() {
+  await testEnv.clearFirestore();
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'customerProfiles/alice'), { onboardingStatus: 'approved' });
+    await setDoc(doc(db, 'customerProfiles/bob'), { onboardingStatus: 'approved' });
+    for (const [id, ownerUid, balanceMinor] of [
+      ['alice-source', 'alice', 5000],
+      ['alice-destination', 'alice', 1000],
+      ['bob-account', 'bob', 5000]
+    ]) {
+      await setDoc(doc(db, 'ledgerAccounts', id), {
+        ownerUid, currency: 'EUR', accountName: id, status: 'active',
+        accountType: 'customer_current', balanceMinor,
+        availableBalanceMinor: balanceMinor
+      });
+    }
+  });
+}
+
+function customer(uid = 'alice') {
+  return testEnv.authenticatedContext(uid, { email_verified: true }).firestore();
+}
+
+async function postTransfer(db, amountMinor = 500, sourceAccountId = 'alice-source', destinationAccountId = 'alice-destination') {
+  const journalId = 'journal-' + Math.random().toString(36).slice(2, 12);
+  const debitEntryId = journalId + '-debit';
+  const creditEntryId = journalId + '-credit';
+  const idempotencyKey = 'retry-key-' + journalId;
+  const sourceRef = doc(db, 'ledgerAccounts', sourceAccountId);
+  const destinationRef = doc(db, 'ledgerAccounts', destinationAccountId);
+  const journalRef = doc(db, 'ledgerJournals', journalId);
+
+  return runTransaction(db, async tx => {
+    const [sourceSnap, destinationSnap] = await Promise.all([tx.get(sourceRef), tx.get(destinationRef)]);
+    const source = sourceSnap.data();
+    const destination = destinationSnap.data();
+    tx.update(sourceRef, {
+      balanceMinor: source.balanceMinor - amountMinor,
+      availableBalanceMinor: source.balanceMinor - amountMinor,
+      updatedAt: serverTimestamp(), lastJournalId: journalId
+    });
+    tx.update(destinationRef, {
+      balanceMinor: destination.balanceMinor + amountMinor,
+      availableBalanceMinor: destination.balanceMinor + amountMinor,
+      updatedAt: serverTimestamp(), lastJournalId: journalId
+    });
+    tx.set(journalRef, {
+      journalId, type: 'internal_transfer', status: 'posted', ownerUid: 'alice',
+      currency: 'EUR', amountMinor, reference: 'rules test',
+      sourceAccountId, destinationAccountId, sourceEntryId: debitEntryId,
+      destinationEntryId: creditEntryId, idempotencyKey,
+      totalDebitsMinor: amountMinor, totalCreditsMinor: amountMinor,
+      createdAt: serverTimestamp(), createdBy: 'alice', schemaVersion: 1
+    });
+    tx.set(doc(db, 'ledgerEntries', debitEntryId), {
+      journalId, accountId: sourceAccountId, ownerUid: 'alice',
+      currency: 'EUR', side: 'debit', amountMinor, createdAt: serverTimestamp()
+    });
+    tx.set(doc(db, 'ledgerEntries', creditEntryId), {
+      journalId, accountId: destinationAccountId, ownerUid: 'alice',
+      currency: 'EUR', side: 'credit', amountMinor, createdAt: serverTimestamp()
+    });
+    tx.set(doc(db, 'ledgerIdempotency', idempotencyKey), {
+      ownerUid: 'alice', journalId, sourceAccountId, destinationAccountId,
+      amountMinor, currency: 'EUR', createdAt: serverTimestamp()
+    });
+  });
+}
+
+test('approved verified customer can create a zero-balance ledger account', async () => {
+  await seed();
+  const db = customer();
+  await assertSucceeds(setDoc(doc(db, 'ledgerAccounts/new-zero-account'), {
+    ownerUid: 'alice', currency: 'EUR', accountName: 'Test account',
+    status: 'active', accountType: 'customer_current',
+    balanceMinor: 0, availableBalanceMinor: 0, createdAt: serverTimestamp()
+  }));
+});
+
+test('customer cannot create an account with a fabricated opening balance', async () => {
+  await seed();
+  const db = customer();
+  await assertFails(setDoc(doc(db, 'ledgerAccounts/fabricated-balance'), {
+    ownerUid: 'alice', currency: 'EUR', accountName: 'Fake funds',
+    status: 'active', accountType: 'customer_current',
+    balanceMinor: 100000, availableBalanceMinor: 100000, createdAt: serverTimestamp()
+  }));
+});
+
+test('atomic, balanced internal transfer is accepted', async () => {
+  await seed();
+  const db = customer();
+  await assertSucceeds(postTransfer(db));
+  const source = await getDoc(doc(db, 'ledgerAccounts/alice-source'));
+  const destination = await getDoc(doc(db, 'ledgerAccounts/alice-destination'));
+  assert.equal(source.data().balanceMinor, 4500);
+  assert.equal(destination.data().balanceMinor, 1500);
+});
+
+test('transfer cannot debit more than the source balance', async () => {
+  await seed();
+  await assertFails(postTransfer(customer(), 6000));
+});
+
+test('customer cannot read another customer account', async () => {
+  await seed();
+  await assertFails(getDoc(doc(customer(), 'ledgerAccounts/bob-account')));
+});
+
+test('customer cannot directly overwrite an immutable journal', async () => {
+  await seed();
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'ledgerJournals/seeded-journal'), {
+      ownerUid: 'alice', status: 'posted'
+    });
+  });
+  await assertFails(setDoc(doc(customer(), 'ledgerJournals/seeded-journal'), {
+    ownerUid: 'alice', status: 'tampered'
+  }));
+});
