@@ -14,6 +14,23 @@ const formatMoney = (minor, currency = 'EUR') => new Intl.NumberFormat('en-GB', 
   style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2
 }).format(Number(minor || 0) / 100);
 
+async function ensureDefaultEurAccount(uid) {
+  if (!db || !uid) return;
+  const accountRef = doc(db, 'ledgerAccounts', `eur_${uid}`);
+  const existing = await getDoc(accountRef);
+  if (existing.exists()) return;
+  await setDoc(accountRef, {
+    ownerUid: uid,
+    currency: 'EUR',
+    accountName: 'EUR Account',
+    status: 'active',
+    accountType: 'customer_current',
+    balanceMinor: 0,
+    availableBalanceMinor: 0,
+    createdAt: serverTimestamp()
+  });
+}
+
 export default function Portal() {
   const [session,setSession]=useState(null),[mode,setMode]=useState('signin');
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState('');
@@ -73,11 +90,12 @@ export default function Portal() {
     if(mode==='signup'){
       const credential=await createUserWithEmailAndPassword(auth,email,password);
       await setDoc(doc(db,'customerProfiles',credential.user.uid),{userId:credential.user.uid,email:credential.user.email,preferredName:name,onboardingStatus:'not_started',createdAt:serverTimestamp()});
+      await ensureDefaultEurAccount(credential.user.uid);
       await sendEmailVerification(credential.user);
       setMessage('Account created. Check your email to verify your address. Account approval is a separate process.');
       setMode('signin');
       await signOut(auth);
-    } else {await signInWithEmailAndPassword(auth,email,password);}
+    } else {const credential=await signInWithEmailAndPassword(auth,email,password);await ensureDefaultEurAccount(credential.user.uid);}
   }catch(err){setMessage(err.message)}finally{setBusy(false)}}
   async function googleSubmit(){
     setBusy(true);setMessage('');
@@ -96,6 +114,7 @@ export default function Portal() {
           createdAt:serverTimestamp()
         });
       }
+      await ensureDefaultEurAccount(credential.user.uid);
     } catch(err) {
       setMessage(err.code==='auth/unauthorized-domain'
         ? 'This website domain is not yet authorised for Google sign-in in Firebase Authentication.'
