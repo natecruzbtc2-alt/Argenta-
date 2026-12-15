@@ -98,6 +98,60 @@
 .account-ledger-note{margin:0 0 10px;padding:10px 12px;border-left:3px solid #b88a42;background:#fff8ec;color:#80602d;font-size:10px;line-height:1.5}
 
 /* InteNegra customer interface refresh */
+
+/* Refined customer portal surfaces and interaction states */
+:root{--p-shadow:0 18px 48px #173b2510;--p-shadow-raised:0 22px 52px #173b2518;--p-focus:#78a887}
+.bank-portal{background:radial-gradient(ellipse at 12% 0%,#e8f0e8 0,transparent 34%),var(--p-paper)}
+.portal-header{position:sticky;top:0;background:#ffffffed;backdrop-filter:blur(16px);box-shadow:0 4px 18px #183b2506}
+.portal-brand{transition:color .18s ease}
+.portal-brand:hover{color:#0e472d}
+.auth-layout{width:min(1220px,90%);gap:clamp(44px,8vw,112px)}
+.auth-story{min-height:530px}
+.auth-story:before{content:'';position:absolute;z-index:-1;width:380px;height:380px;left:-125px;top:-40px;border-radius:50%;background:radial-gradient(circle,#e5efe5 0,transparent 70%)}
+.auth-story h1{letter-spacing:-4.3px}
+.auth-card-art{border:1px solid #ffffff20;box-shadow:0 30px 70px #173b2533,0 3px 8px #173b2512;transition:transform .35s ease,box-shadow .35s ease}
+.auth-card-art:hover{transform:rotate(-3deg) translateY(-4px);box-shadow:0 36px 76px #173b2538,0 3px 8px #173b2512}
+.auth-panel{padding:38px;border-color:#e4ebe4;border-radius:18px;box-shadow:var(--p-shadow);transition:box-shadow .2s ease}
+.auth-panel:focus-within{box-shadow:var(--p-shadow-raised)}
+.auth-panel h2{font-size:29px;letter-spacing:-1.2px}
+.auth-panel label,.onboarding-panel label{font-size:11px}
+.auth-panel input,.onboarding-panel input,.onboarding-panel select{height:48px;border-radius:8px;background:#fcfdfc;font-size:12px;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.google-signin{height:47px;border-radius:8px;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.google-signin:hover{border-color:#cddacf;background:#f8fbf8;transform:translateY(-1px)}
+.primary-action{min-height:49px;border-radius:8px;box-shadow:0 7px 16px #145b3b20;transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+.primary-action:hover{background:#104c33;transform:translateY(-1px);box-shadow:0 10px 20px #145b3b2b}
+.dashboard-shell{gap:clamp(24px,3vw,42px)}
+.dashboard-sidebar{top:98px}
+.side-link{min-height:45px}
+.overview-metrics article{overflow:hidden}
+.overview-metrics article:after{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#91b79a,#dceade);opacity:0;transition:opacity .2s ease}
+.overview-metrics article:hover:after{opacity:1}
+.data-panel,.onboarding-panel{box-shadow:0 9px 28px #173b2507}
+.data-row{transition:background .18s ease}
+.data-row:hover{background:#fbfdfb}
+.data-row:last-child{border-bottom:0}
+.status-tag{white-space:nowrap}
+.empty-state{padding:32px 22px}
+.icon-action,.refresh{transition:background .18s ease,border-color .18s ease,color .18s ease}
+.icon-action:hover,.refresh:hover{background:#f4f8f4;border-color:#cdddcf;color:#155a39}
+.bank-portal a:focus-visible,.bank-portal button:focus-visible,.admin-app a:focus-visible,.admin-app button:focus-visible,.bank-portal input:focus-visible,.bank-portal select:focus-visible,.admin-app input:focus-visible,.admin-app select:focus-visible{outline:3px solid #78a887;outline-offset:3px}
+.bank-message{border-radius:8px}
+.bank-portal button:disabled{cursor:not-allowed}
+@media(max-width:700px){
+  .portal-header{backdrop-filter:blur(12px)}
+  .auth-layout{width:min(540px,90%);gap:25px;padding-top:28px}
+  .auth-story{min-height:370px}
+  .auth-story:before{width:270px;height:270px;left:-80px;top:-15px}
+  .auth-panel{padding:25px 22px;border-radius:14px}
+  .dashboard-sidebar{top:auto}
+  .dashboard-content{max-width:none}
+  .dashboard-section{margin-bottom:34px}
+}
+@media(prefers-reduced-motion:reduce){
+  .bank-portal *, .admin-app *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
+/* Existing premium interface styles */
 :root{--p-green:#145b3b;--p-ink:#17251f;--p-paper:#f3f6f2;--p-line:#e3eae3}
 .bank-dashboard-page{background:#f3f6f2}
 .bank-dashboard-page>.portal-header{height:78px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid #e6ece6}
@@ -402,3 +456,114 @@
 .bank-dashboard-page .card-dialog{z-index:1001}
 .bank-dashboard-page .card-manage-trigger,.bank-dashboard-page .card-detail-trigger,.bank-dashboard-page .card-manage-secondary{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation}
 @media(max-width:420px){.bank-dashboard-page .card-number-row .card-number{font-size:10px;letter-spacing:1px}.bank-dashboard-page .card-reveal-button{padding:0 8px;min-height:32px}}
+
+
+/* Premium customer workspace refresh: clear page navigation and stronger balance hierarchy */
+.bank-dashboard-page .portal-brand{display:inline-flex;align-items:center;gap:11px;font-size:21px;letter-spacing:-1.15px}
+.bank-dashboard-page .portal-brand .portal-brand-mark{width:30px;height:30px;display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid #b8d0a5;border-radius:50%;transform:rotate(-18deg);background:linear-gradient(145deg,#294b34,#14271c);font:inherit;color:inherit}
+.bank-dashboard-page .portal-brand-mark i{display:block;width:3px;border-radius:4px;background:#d5e6b9}
+.bank-dashboard-page .portal-brand-mark i:nth-child(1){height:8px}.bank-dashboard-page .portal-brand-mark i:nth-child(2){height:15px}.bank-dashboard-page .portal-brand-mark i:nth-child(3){height:11px}
+.bank-dashboard-page .portal-brand .portal-brand-word{font:800 21px Manrope,sans-serif;letter-spacing:-1.15px;color:#f2f0e7}
+.bank-dashboard-page .dashboard-shell{grid-template-columns:244px minmax(0,1fr);gap:34px;width:min(1540px,95%);padding-top:36px}
+.bank-dashboard-page .dashboard-sidebar{min-height:calc(100vh - 155px);padding:24px 14px;background:linear-gradient(160deg,#183426 0%,#10251a 100%);border:1px solid #294735;border-radius:5px;box-shadow:0 24px 55px #14291d24}
+.bank-dashboard-page .side-caption{padding:7px 12px 14px;color:#9fb39d;font-size:8px;letter-spacing:2px}
+.bank-dashboard-page .side-link{width:100%;min-height:48px;padding:0 13px;border:0;border-radius:4px;background:transparent;color:#c4d0c2;text-align:left;font:500 11px 'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;gap:12px;transition:background .2s,color .2s,transform .2s}
+.bank-dashboard-page .side-link svg{color:#b2c7a6;flex:0 0 auto}
+.bank-dashboard-page .side-link:hover{background:#ffffff12;color:#fff;transform:translateX(3px)}
+.bank-dashboard-page .side-link.active{background:#d9e8c8;color:#193425;font-weight:700;box-shadow:inset 3px 0 #b78b59,0 8px 20px #00000016}
+.bank-dashboard-page .side-link.active svg{color:#234a32}
+.bank-dashboard-page .sidebar-bottom{margin-top:auto;padding:18px 10px 5px;border-top:1px solid #ffffff22;color:#d4e4ca}
+.bank-dashboard-page .sidebar-bottom small{color:#9fb29e}
+.bank-dashboard-page .dashboard-content{max-width:none;min-width:0}
+.bank-dashboard-page .workspace-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:3px 0 23px;margin-bottom:23px;border-bottom:1px solid #d5ded2}
+.bank-dashboard-page .workspace-heading>div>small{font-size:8px;letter-spacing:2px;font-weight:800;color:#8a9a87}
+.bank-dashboard-page .workspace-heading h1{margin:8px 0 5px;font:700 clamp(30px,3.4vw,43px)/1.05 Manrope,sans-serif;letter-spacing:-1.8px;color:#1a3022}
+.bank-dashboard-page .workspace-heading p{margin:0;color:#788579;font-size:11px;line-height:1.6}
+.bank-dashboard-page .workspace-context{padding:8px 11px;border:1px solid #d7dfd3;background:#f7f6ef;color:#758476;font-size:7px;font-weight:700;letter-spacing:1.3px;white-space:nowrap}
+.bank-dashboard-page .welcome-row{padding:29px 32px;margin:0 0 18px;border-radius:4px;background:radial-gradient(ellipse at 85% 10%,#55764c 0,transparent 38%),linear-gradient(120deg,#183b29,#10251a);box-shadow:0 18px 42px #173b241c}
+.bank-dashboard-page .welcome-row h1{font-size:clamp(26px,2.8vw,36px);letter-spacing:-1.6px}
+.bank-dashboard-page .balance-summary{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,1.7fr) auto;align-items:center;gap:20px;padding:23px 25px;margin:0 0 15px;border:1px solid #d7dfd3;border-radius:4px;background:linear-gradient(130deg,#fbfaf4,#f0f2e8);box-shadow:0 12px 30px #1a30200a}
+.bank-dashboard-page .balance-summary-copy{display:grid;gap:7px}
+.bank-dashboard-page .balance-summary-copy .eyebrow{font-size:8px;letter-spacing:1.5px;color:#71836f}
+.bank-dashboard-page .balance-summary-copy p{margin:0;color:#1c3627;font:700 14px Manrope,sans-serif;letter-spacing:-.3px}
+.bank-dashboard-page .balance-summary-copy>span{font-size:9px;color:#879286}
+.bank-dashboard-page .balance-summary-values{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap;min-width:0}
+.bank-dashboard-page .balance-currency{min-width:145px;padding:12px 15px;border-left:2px solid #b8c99e;background:#fffdf7;display:grid;gap:5px;box-shadow:0 5px 14px #1a302008}
+.bank-dashboard-page .balance-currency small{font-size:8px;font-weight:700;letter-spacing:1.2px;color:#859184}
+.bank-dashboard-page .balance-currency strong{font:700 clamp(17px,1.7vw,22px) Manrope,sans-serif;color:#183d2a;overflow-wrap:anywhere}
+.bank-dashboard-page .balance-empty{font-size:11px;color:#8b9688;padding:13px 0}
+.bank-dashboard-page .balance-view-link{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:41px;padding:0 14px;border:1px solid #214d34;border-radius:3px;background:#1a432d;color:#f4f2e8;font-size:9px;font-weight:700;white-space:nowrap;cursor:pointer;transition:transform .2s,background .2s}
+.bank-dashboard-page .balance-view-link:hover{background:#2b6040;transform:translateY(-2px)}
+.bank-dashboard-page .balance-disclaimer{grid-column:1/-1;margin:0;padding-top:10px;border-top:1px solid #e0e5d9;color:#8b7b5c;font-size:8px;line-height:1.5}
+.bank-dashboard-page .overview-metrics{margin:0 0 5px}
+.bank-dashboard-page .overview-metrics article{border-radius:4px}
+.bank-dashboard-page .dashboard-content>.dashboard-section{display:none!important}
+.bank-dashboard-page .dashboard-content[data-active-page="cards"]>#cards,
+.bank-dashboard-page .dashboard-content[data-active-page="accounts"]>#customer-ledger-accounts,
+.bank-dashboard-page .dashboard-content[data-active-page="wallet"]>.scw-section,
+.bank-dashboard-page .dashboard-content[data-active-page="transfers"]>#internal-transfers,
+.bank-dashboard-page .dashboard-content[data-active-page="activity"]>#ledger-history,
+.bank-dashboard-page .dashboard-content[data-active-page="activity"]>#payments,
+.bank-dashboard-page .dashboard-content[data-active-page="withdrawals"]>#withdrawals{display:block!important;animation:workspacePageIn .28s ease both}
+.bank-dashboard-page .dashboard-content[data-active-page]:not([data-active-page="overview"])>.welcome-row,
+.bank-dashboard-page .dashboard-content[data-active-page]:not([data-active-page="overview"])>.balance-summary,
+.bank-dashboard-page .dashboard-content[data-active-page]:not([data-active-page="overview"])>.overview-metrics,
+.bank-dashboard-page .dashboard-content[data-active-page]:not([data-active-page="overview"])>.onboarding-panel{display:none!important}
+@keyframes workspacePageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:1050px){.bank-dashboard-page .dashboard-shell{grid-template-columns:205px minmax(0,1fr);gap:22px}.bank-dashboard-page .balance-summary{grid-template-columns:1fr 1.5fr}.bank-dashboard-page .balance-view-link{grid-column:2;justify-self:start}.bank-dashboard-page .balance-disclaimer{grid-column:1/-1}}
+@media(max-width:700px){.bank-dashboard-page .dashboard-shell{display:block;width:100%;padding:19px 16px 45px}.bank-dashboard-page .dashboard-sidebar{position:sticky;z-index:20;top:0;min-height:0;display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:5px;margin:0 -16px 23px;padding:9px 13px;border-radius:0;border-left:0;border-right:0;box-shadow:0 8px 20px #14291d18;scrollbar-width:thin}.bank-dashboard-page .side-caption,.bank-dashboard-page .sidebar-bottom{display:none}.bank-dashboard-page .side-link{width:auto;flex:0 0 auto;min-height:41px;padding:0 12px;white-space:nowrap;font-size:10px}.bank-dashboard-page .workspace-heading{align-items:flex-start;padding-bottom:16px;margin-bottom:17px}.bank-dashboard-page .workspace-context{display:none}.bank-dashboard-page .workspace-heading h1{font-size:32px}.bank-dashboard-page .welcome-row{padding:22px 19px}.bank-dashboard-page .balance-summary{grid-template-columns:1fr;gap:14px;padding:18px}.bank-dashboard-page .balance-summary-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}.bank-dashboard-page .balance-currency{min-width:0}.bank-dashboard-page .balance-view-link{grid-column:auto;justify-self:start}.bank-dashboard-page .balance-disclaimer{grid-column:auto}.bank-dashboard-page .overview-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bank-dashboard-page .overview-metrics article{padding:13px 10px;min-height:128px}.bank-dashboard-page .overview-metrics article>b{font-size:19px}.bank-dashboard-page .section-heading{align-items:flex-start}}
+@media(max-width:440px){.bank-dashboard-page .overview-metrics{grid-template-columns:1fr 1fr}.bank-dashboard-page .overview-metrics article:last-child{grid-column:span 2}.bank-dashboard-page .workspace-heading h1{font-size:29px}.bank-dashboard-page .side-link{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){.bank-dashboard-page .dashboard-section{animation:none!important}}
+
+
+.bank-auth-page .portal-brand{display:inline-flex;align-items:center;gap:11px}
+.bank-auth-page .portal-brand .portal-brand-mark{width:30px;height:30px;display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid #b8d0a5;border-radius:50%;transform:rotate(-18deg);background:#ffffff08;font:inherit;color:inherit}
+.bank-auth-page .portal-brand-mark i{display:block;width:3px;border-radius:4px;background:#d5e6b9}
+.bank-auth-page .portal-brand-mark i:nth-child(1){height:8px}.bank-auth-page .portal-brand-mark i:nth-child(2){height:15px}.bank-auth-page .portal-brand-mark i:nth-child(3){height:11px}
+.bank-auth-page .portal-brand .portal-brand-word{font:800 23px Manrope,sans-serif;letter-spacing:-1.2px;color:#f2f0e7}
+
+
+/* Simple, senior-friendly account opening and transfer screens */
+.bank-dashboard-page .side-link{min-height:52px;font-size:12px}
+.bank-dashboard-page .side-link:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.bank-dashboard-page .account-opening-intro{display:flex;align-items:center;gap:16px;margin:22px 0 14px}
+.bank-dashboard-page .account-opening-icon,.bank-dashboard-page .customer-account-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:12px;background:#e8f0e6;color:#245638}
+.bank-dashboard-page .account-opening-intro h3,.bank-dashboard-page .customer-account-list-heading h3{margin:0;color:#203a2a;font:700 19px Manrope,sans-serif}
+.bank-dashboard-page .account-opening-intro p{margin:5px 0 0;color:#758276;font-size:13px;line-height:1.55}
+.bank-dashboard-page .account-funding-warning{display:flex;gap:13px;align-items:flex-start;padding:17px 18px;margin:0 0 19px;border:1px solid #ead9b7;border-left:4px solid #b78a48;border-radius:7px;background:#fff9ed;color:#755a30}
+.bank-dashboard-page .account-funding-warning>svg{flex:0 0 auto;margin-top:2px}
+.bank-dashboard-page .account-funding-warning b{font-size:13px}
+.bank-dashboard-page .account-funding-warning p{margin:5px 0 0;font-size:12px;line-height:1.65}
+.bank-dashboard-page .account-opening-form,.bank-dashboard-page .customer-transfer-form{display:grid;grid-template-columns:1.3fr .8fr auto;gap:15px;align-items:end;padding:22px;margin:0 0 25px;border:1px solid #e0e7dd;border-radius:8px;background:#fff}
+.bank-dashboard-page .account-opening-form label,.bank-dashboard-page .customer-transfer-form label{display:grid;gap:9px;color:#344d3a;font-size:13px;font-weight:700}
+.bank-dashboard-page .account-opening-form input,.bank-dashboard-page .account-opening-form select,.bank-dashboard-page .customer-transfer-form input,.bank-dashboard-page .customer-transfer-form select{width:100%;height:50px;padding:0 13px;border:1px solid #cbd7ca;border-radius:6px;background:#fff;color:#203629;font-size:14px}
+.bank-dashboard-page .account-opening-form input:focus,.bank-dashboard-page .account-opening-form select:focus,.bank-dashboard-page .customer-transfer-form input:focus,.bank-dashboard-page .customer-transfer-form select:focus{outline:3px solid #dcebdc;border-color:#54835e}
+.bank-dashboard-page .account-open-button{min-height:50px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:6px;background:#1b4a30;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.bank-dashboard-page .account-open-button:hover{background:#28603f}
+.bank-dashboard-page .account-open-button:disabled{opacity:.55;cursor:not-allowed}
+.bank-dashboard-page .account-pending-note{display:flex;align-items:center;gap:13px;padding:17px;margin:0 0 25px;border:1px solid #dce5dc;border-radius:7px;background:#f5f8f3;color:#355d3f}
+.bank-dashboard-page .account-pending-note span{display:grid;gap:5px}
+.bank-dashboard-page .account-pending-note b{font-size:13px}
+.bank-dashboard-page .account-pending-note small{font-size:12px;color:#788778}
+.bank-dashboard-page .customer-account-list{margin-top:27px}
+.bank-dashboard-page .customer-account-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.bank-dashboard-page .customer-account-list-heading span{font-size:12px;color:#788779}
+.bank-dashboard-page .customer-account-card{display:flex;align-items:center;gap:15px;padding:18px;margin:0 0 10px;border:1px solid #dce5da;border-radius:8px;background:#fff}
+.bank-dashboard-page .customer-account-info{display:grid;gap:5px;min-width:0;flex:1}
+.bank-dashboard-page .customer-account-info b{font:700 15px Manrope;color:#203b2b}
+.bank-dashboard-page .customer-account-info span{font-size:12px;color:#627263}
+.bank-dashboard-page .customer-account-info small{font-size:11px;color:#929d91}
+.bank-dashboard-page .customer-account-balance{display:grid;gap:4px;text-align:right}
+.bank-dashboard-page .customer-account-balance small{font-size:9px;letter-spacing:1px;color:#829080}
+.bank-dashboard-page .customer-account-balance strong{font:700 20px Manrope;color:#1b482f}
+.bank-dashboard-page .customer-account-balance span{font-size:10px;color:#829080;text-transform:capitalize}
+.bank-dashboard-page .customer-account-empty{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:26px;border:1px dashed #cbd8c9;border-radius:8px;background:#fbfcf8;text-align:center;color:#64816a}
+.bank-dashboard-page .customer-account-empty b{font:700 15px Manrope;color:#314c37}
+.bank-dashboard-page .customer-account-empty p{max-width:470px;margin:0;color:#7e8b7d;font-size:12px;line-height:1.7}
+.bank-dashboard-page .customer-transfers-page .customer-transfer-form{grid-template-columns:1fr 1fr}
+.bank-dashboard-page .customer-transfers-page .customer-transfer-form button{grid-column:1/-1;justify-self:start;min-width:240px}
+.bank-dashboard-page .ledger-security-note{display:flex;align-items:center;gap:8px;margin-top:15px;color:#758477;font-size:11px}
+.bank-dashboard-page .balance-summary-copy p{font-size:16px}
+.bank-dashboard-page .balance-currency strong{font-size:24px}
+@media(max-width:850px){.bank-dashboard-page .account-opening-form{grid-template-columns:1fr 1fr}.bank-dashboard-page .account-opening-form button{grid-column:1/-1;justify-self:start}.bank-dashboard-page .customer-transfers-page .customer-transfer-form{grid-template-columns:1fr}}
+@media(max-width:700px){.bank-dashboard-page .side-link{min-height:46px;font-size:11px}.bank-dashboard-page .account-opening-form,.bank-dashboard-page .customer-transfers-page .customer-transfer-form{grid-template-columns:1fr;padding:17px}.bank-dashboard-page .account-opening-form button,.bank-dashboard-page .customer-transfers-page .customer-transfer-form button{grid-column:auto;width:100%;justify-self:stretch}.bank-dashboard-page .customer-account-card{align-items:flex-start;flex-wrap:wrap;padding:15px}.bank-dashboard-page .customer-account-info{flex-basis:calc(100% - 65px)}.bank-dashboard-page .customer-account-balance{width:100%;padding-top:10px;margin-top:5px;border-top:1px solid #edf1eb;text-align:left}.bank-dashboard-page .customer-account-balance strong{font-size:23px}.bank-dashboard-page .account-opening-intro h3{font-size:18px}.bank-dashboard-page .account-funding-warning p{font-size:12px}}

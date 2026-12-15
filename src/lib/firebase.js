@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { getFunctions } from 'firebase/functions';
 
 // Firebase web-app configuration for the InteNegra/Argenta project.
 // These values identify the Firebase web app; access is enforced by Auth and Firestore rules.
@@ -17,3 +18,4 @@ export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean)
 export const app = isFirebaseConfigured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getFirestore(app) : null;
+export const walletFunctions = app ? getFunctions(app, 'europe-west2') : null;

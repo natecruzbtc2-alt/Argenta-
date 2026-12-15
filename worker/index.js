@@ -36,12 +36,11 @@ async function identify(token, env) {
   if (!user || !user.email) throw new Error("The administrator account could not be verified.");
   return user;
 }
-async function customerEmail(uid, env) {
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localId: [uid] }) });
-  if (!r.ok) throw new Error("The customer account could not be verified.");
-  const user = (await r.json()).users?.[0];
-  if (!user?.email || user.emailVerified !== true) throw new Error("The customer must have a verified email address.");
-  return user.email;
+async function customerEmail(uid, token, env) {
+  if (!uid || typeof uid !== "string") throw new Error("The withdrawal has no valid customer reference.");
+  const profile = decode(await fbGet(`customerProfiles/${encodeURIComponent(uid)}`, token, env.FIREBASE_PROJECT_ID));
+  if (!profile.email || typeof profile.email !== "string") throw new Error("The customer profile has no email address.");
+  return profile.email;
 }
 async function sendApprovalEmail(env, recipient, request, id) {
   const amount = (Number(request.amountMinor) / 100).toFixed(2);
@@ -82,19 +81,49 @@ export default {
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "rejected", reviewedBy: user.localId, reviewedAt: new Date().toISOString() }, current.updateTime);
         return json({ ok: true, status: "rejected", emailSent: false }, 200, headers);
       }
-      if (data.emailStatus && data.emailStatus !== "not_sent") return json({ error: "An approval email has already been started for this request." }, 409, headers);
-      await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "approved", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
+      const safeLookupRetry = data.emailStatus === "failed" && data.emailError === "The customer account could not be verified.";
+      if (data.emailStatus && data.emailStatus !== "not_sent" && !safeLookupRetry) return json({ error: "An approval email has already been started for this request." }, 409, headers);
+      // Claim the email attempt while leaving the withdrawal pending.
+      // The optimistic update-time precondition prevents concurrent approvals.
+      await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sending" }, current.updateTime);
+
+      let emailId;
       try {
-        const recipient = await customerEmail(data.ownerUid, env);
-        const emailId = await sendApprovalEmail(env, recipient, data, id);
-        const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
-        await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId }, latest.updateTime);
-        return json({ ok: true, status: "approved", emailSent: true }, 200, headers);
+        const recipient = await customerEmail(data.ownerUid, token, env);
+        emailId = await sendApprovalEmail(env, recipient, data, id);
       } catch (emailError) {
+        // Fail closed: an email failure must never approve the withdrawal.
         const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID).catch(() => null);
-        if (latest?.updateTime) await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "failed" }, latest.updateTime).catch(() => {});
-        return json({ ok: true, status: "approved", emailSent: false, emailError: emailError.message }, 200, headers);
+        if (latest?.updateTime && decode(latest).status === "pending" && decode(latest).emailStatus === "sending") {
+          await fbPatch(path, token, env.FIREBASE_PROJECT_ID, {
+            emailStatus: "failed",
+            emailError: String(emailError.message || "Approval email failed.").slice(0, 500)
+          }, latest.updateTime).catch(() => {});
+        }
+        return json({
+          error: "Approval email could not be sent. The withdrawal remains pending and requires review.",
+          status: "pending",
+          emailSent: false
+        }, 502, headers);
       }
+
+      // Only mark approved after Resend confirms the email was accepted.
+      // If this Firestore write fails, leave the request pending/sending for
+      // manual reconciliation rather than falsely reporting approval.
+      const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
+      const latestData = decode(latest);
+      if (latestData.status !== "pending" || latestData.emailStatus !== "sending") {
+        return json({ error: "The email was sent, but the withdrawal state changed. Manual reconciliation is required.", status: latestData.status || "unknown", emailSent: true }, 409, headers);
+      }
+      await fbPatch(path, token, env.FIREBASE_PROJECT_ID, {
+        status: "approved",
+        reviewedBy: user.localId,
+        reviewedAt: new Date().toISOString(),
+        emailStatus: "sent",
+        emailSentAt: new Date().toISOString(),
+        emailProviderId: emailId
+      }, latest.updateTime);
+      return json({ ok: true, status: "approved", emailSent: true }, 200, headers);
     } catch (error) {
       return json({ error: error.message || "Request failed." }, 400, headers);
     }

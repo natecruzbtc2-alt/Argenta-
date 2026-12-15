@@ -1,0 +1,43 @@
+name: Firestore rules tests
+on:
+  pull_request:
+    paths:
+      - 'firestore.rules'
+      - 'tests/firestore.rules.test.mjs'
+      - 'src/**'
+      - 'firebase.json'
+      - 'firestore.indexes.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/firestore-rules.yml'
+  push:
+    branches:
+      - feature/usdt-self-custody-wallets
+    paths:
+      - 'firestore.rules'
+      - 'tests/firestore.rules.test.mjs'
+      - 'src/**'
+      - 'firebase.json'
+      - 'firestore.indexes.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/firestore-rules.yml'
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false @firebase/rules-unit-testing
+      - name: Run Firestore rules tests in emulator
+        run: npx --yes firebase-tools emulators:exec --project demo-intenegra-rules --only firestore "node --test tests/firestore.rules.test.mjs"
