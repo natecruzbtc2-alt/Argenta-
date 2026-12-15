@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {collection,getDocs,serverTimestamp,doc,getDoc,writeBatch,setDoc} from 'firebase/firestore';
+import {collection,getDocs,serverTimestamp,doc,getDoc,writeBatch} from 'firebase/firestore';
 import {db} from '../lib/firebase';
 import {isValidCryptoDestinationAddress} from './address-validation.js';
 import {AlertTriangle,CheckCircle2,Clock3,RefreshCw,ShieldCheck} from 'lucide-react';
