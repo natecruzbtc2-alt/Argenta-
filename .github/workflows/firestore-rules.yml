@@ -4,6 +4,11 @@ on:
     paths:
       - 'firestore.rules'
       - 'tests/firestore.rules.test.mjs'
+      - 'src/**'
+      - 'firebase.json'
+      - 'firestore.indexes.json'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/firestore-rules.yml'
   push:
     branches:
@@ -26,6 +31,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
+      - run: npm run build
       - run: npm install --no-save --package-lock=false @firebase/rules-unit-testing
       - name: Run Firestore rules tests in emulator
         run: npx --yes firebase-tools emulators:exec --project demo-intenegra-rules --only firestore "node --test tests/firestore.rules.test.mjs"
