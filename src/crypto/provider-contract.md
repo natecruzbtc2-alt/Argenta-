@@ -22,7 +22,7 @@ No other wallet connector, custody provider, exchange, fiat ramp or hosted walle
 - Identify Trust Wallet using `window.trustwallet.ethereum` or its documented EIP-1193 provider flag.
 - Do not silently connect a different injected wallet.
 - Handle account changes, chain changes, rejected permissions and disconnects.
-- External QR pairing / WalletConnect must be configured to allow only MetaMask and Trust Wallet before it is enabled.
+- Do not add external QR pairing, WalletConnect relays, wallet aggregators or any third-party wallet connection service.
 
 ## Buy / sell / swap
 
