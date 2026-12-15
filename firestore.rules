@@ -110,6 +110,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /walletChallengeLimits/{id} {
+      allow read, write: if false;
+    }
+
     match /walletAddressClaims/{id} {
       allow read, write: if false;
     }
