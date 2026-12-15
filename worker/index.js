@@ -81,7 +81,8 @@ export default {
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "rejected", reviewedBy: user.localId, reviewedAt: new Date().toISOString() }, current.updateTime);
         return json({ ok: true, status: "rejected", emailSent: false }, 200, headers);
       }
-      if (data.emailStatus && data.emailStatus !== "not_sent") return json({ error: "An approval email has already been started for this request." }, 409, headers);
+      const safeLookupRetry = data.emailStatus === "failed" && data.emailError === "The customer account could not be verified.";
+      if (data.emailStatus && data.emailStatus !== "not_sent" && !safeLookupRetry) return json({ error: "An approval email has already been started for this request." }, 409, headers);
       // Claim the email attempt while leaving the withdrawal pending.
       // The optimistic update-time precondition prevents concurrent approvals.
       await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sending" }, current.updateTime);
