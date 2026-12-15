@@ -34,21 +34,61 @@ function getWalletConnectionError(error, walletName) {
   return message || `${walletName} connection failed. You can try again.`;
 }
 
-function findWalletProvider(walletType) {
+function matchesWalletProvider(provider, info, walletType) {
+  const name = String(info?.name || '').toLowerCase();
+  const rdns = String(info?.rdns || '').toLowerCase();
+
+  if (walletType === 'metamask') {
+    return (provider?.isMetaMask && !provider?.isTrust && !provider?.isTrustWallet)
+      || rdns === 'io.metamask'
+      || name.includes('metamask');
+  }
+  if (walletType === 'trustwallet') {
+    return provider?.isTrust === true
+      || provider?.isTrustWallet === true
+      || rdns === 'com.trustwallet.app'
+      || name.includes('trust wallet');
+  }
+  return false;
+}
+
+async function findWalletProvider(walletType) {
   const injected = window.ethereum;
   const providers = Array.isArray(injected?.providers)
     ? injected.providers
     : injected ? [injected] : [];
 
-  if (walletType === 'metamask') {
-    return providers.find(provider => provider.isMetaMask && !provider.isTrust && !provider.isTrustWallet);
+  const direct = providers.find(provider => matchesWalletProvider(provider, null, walletType));
+  if (direct) return direct;
+
+  if (walletType === 'trustwallet' && window.trustwallet?.ethereum) {
+    return window.trustwallet.ethereum;
   }
-  if (walletType === 'trustwallet') {
-    return providers.find(provider => provider.isTrust || provider.isTrustWallet)
-      || window.trustwallet?.ethereum
-      || null;
+
+  // Support wallets that announce themselves through the EIP-6963 multi-wallet standard.
+  if (typeof window.addEventListener !== 'function' || typeof window.dispatchEvent !== 'function') {
+    return null;
   }
-  return null;
+
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = provider => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener('eip6963:announceProvider', onAnnounce);
+      window.clearTimeout(timeoutId);
+      resolve(provider || null);
+    };
+    const onAnnounce = event => {
+      const detail = event.detail || {};
+      if (detail.provider && matchesWalletProvider(detail.provider, detail.info, walletType)) {
+        finish(detail.provider);
+      }
+    };
+    window.addEventListener('eip6963:announceProvider', onAnnounce);
+    const timeoutId = window.setTimeout(() => finish(null), 700);
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+  });
 }
 
 export default function SelfCustodyWallets() {
@@ -98,9 +138,9 @@ export default function SelfCustodyWallets() {
     setError('');
     setNotice('');
     try {
-      const provider = findWalletProvider(walletType);
+      const provider = await findWalletProvider(walletType);
       if (!provider) {
-        throw new Error(`${walletName} was not detected. Install or open ${walletName}, then try again.`);
+        throw new Error(`${walletName} is installed but was not exposed to this page. Check that the extension is enabled for this website, then refresh the page and try again. If you have multiple wallet extensions, make sure ${walletName} is enabled in your browser.`);
       }
       const accounts = await provider.request({ method: 'eth_requestAccounts' });
       const address = accounts?.[0];
