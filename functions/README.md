@@ -4,7 +4,7 @@ The wallet verification callable functions run in Firebase Functions (2nd gen) i
 
 ## Configure the app origin
 
-Set the exact public origin used by customers (scheme + hostname, no path) in the Functions environment file. For this Firebase project:
+Set the exact public origin used by customers (scheme + hostname, no path). For automated GitHub deployment, add a repository Actions variable named `APP_ORIGIN` with this value in Settings → Secrets and variables → Actions → Variables. The deployment workflow writes it to the Functions environment file and deploys Functions before Hosting. For a manual deployment, create the local Functions environment file. For this Firebase project:
 
 ```bash
 cp functions/.env.example functions/.env.integra-58639
