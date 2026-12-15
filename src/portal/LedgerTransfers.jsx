@@ -111,22 +111,22 @@ export default function LedgerTransfers() {
       <form onSubmit={transfer} style={{ display: 'grid', gap: 10 }}>
         <b><ArrowLeftRight size={15} style={{ verticalAlign: 'middle' }}/> Transfer between your accounts</b>
         <label style={{ display: 'grid', gap: 5 }}>From
-          <select value={sourceId} onChange={event => { setSourceId(event.target.value); setDestinationId(''); }} required>
+          <select value={sourceId} onChange={event => { setSourceId(event.target.value); setDestinationId(''); setTransferKey(''); }} required>
             <option value="">Select source account</option>
             {accounts.map(item => <option key={item.id} value={item.id}>{item.accountName} · {item.currency} · {money(item.balanceMinor, item.currency)}</option>)}
           </select>
         </label>
         <label style={{ display: 'grid', gap: 5 }}>To
-          <select value={destinationId} onChange={event => setDestinationId(event.target.value)} required>
+          <select value={destinationId} onChange={event => { setDestinationId(event.target.value); setTransferKey(''); }} required>
             <option value="">Select destination account</option>
             {compatibleDestinations.map(item => <option key={item.id} value={item.id}>{item.accountName} · {item.currency}</option>)}
           </select>
         </label>
         <label style={{ display: 'grid', gap: 5 }}>Amount ({source?.currency || 'select an account'})
-          <input inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} placeholder="0.00" required />
+          <input inputMode="decimal" value={amount} onChange={event => { setAmount(event.target.value); setTransferKey(''); }} placeholder="0.00" required />
         </label>
         <label style={{ display: 'grid', gap: 5 }}>Reference (optional)
-          <input value={reference} maxLength={120} onChange={event => setReference(event.target.value)} placeholder="Transfer reference" />
+          <input value={reference} maxLength={120} onChange={event => { setReference(event.target.value); setTransferKey(''); }} placeholder="Transfer reference" />
         </label>
         <button type="submit" disabled={busy || !sourceId || !destinationId || !compatibleDestinations.length}>{busy ? 'Processing…' : 'Post internal transfer'}</button>
       </form>
