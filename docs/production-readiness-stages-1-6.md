@@ -29,6 +29,7 @@ The implementation is being kept within Firebase Spark/free-tier constraints. Fi
 - Admin membership is read from the `adminUsers` allowlist; Firestore rules prohibit client writes to that collection.
 - Audit records are append-only in Firestore rules.
 - Remaining work: ensure every privileged state transition is captured with actor UID, target record, before/after state, reason, timestamp, and correlation ID. Client-originated audit events are not tamper-proof evidence.
+- The Cloudflare withdrawal-email Worker source currently hard-codes a `support@vaultx-crypto.com` sender/contact address. Verify domain ownership and align the sender/support contact with the actual InteNegra/Argenta support domain before sending customer-facing emails.
 - Live admin sign-in and least-privilege access review have not yet been verified.
 
 ## 4. Wallet integration
