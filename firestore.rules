@@ -208,11 +208,21 @@ service cloud.firestore {
     function validCryptoDestinationAddress(networkCode, address) {
       return (
         networkCode == 'eth-ethereum'
-        && address.matches('^0x[a-fA-F0-9]{40}
-      // Customers may read only an explicitly approved, active public destination.
+        && address.matches('^0x[a-fA-F0-9]{40}$')
+      ) || (
+        networkCode == 'btc-bitcoin'
+        && address.matches('^bc1[ac-hj-np-z02-9]{11,71}$')
+      ) || (
+        networkCode == 'usdt-tron'
+        && address.matches('^T[1-9A-HJ-NP-Za-km-z]{33}$')
+      );
+    }
+
+    match /cryptoWalletDestinations/{destinationId} {
+      // Customer reads require authentication and an active destination.
       allow get, list: if isAdmin() || (signedIn() && resource.data.status == 'active');
 
-      // Exactly one canonical destination document exists per approved network.
+      // One canonical document per network. All new addresses start pending.
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly([
           'asset', 'network', 'networkCode', 'standard', 'address', 'label',
@@ -244,307 +254,42 @@ service cloud.firestore {
             && request.resource.data.network == 'TRON')
         );
 
-      // An admin may replace the canonical address only by first moving it
-      // back into pending approval. This immediately hides it from customers.
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly([
-          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
-          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
-          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
-        ]) && (
+      // Replacements immediately become pending and are hidden from customers.
+      // A different enabled admin must approve before the new address is active.
+      allow update: if isAdmin() && (
         (
           resource.data.status in ['active', 'pending_approval']
+          && request.resource.data.keys().hasOnly([
+            'asset', 'network', 'networkCode', 'standard', 'address', 'label',
+            'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
+            'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
+          ])
           && request.resource.data.status == 'pending_approval'
           && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is timestamp
           && request.resource.data.approvedBy == null
+          && request.resource.data.approvedAt == null
+          && request.resource.data.activatedAt == null
           && request.resource.data.rotationHours == 3
           && validCryptoDestinationAddress(request.resource.data.networkCode, request.resource.data.address)
           && request.resource.data.networkCode == resource.data.networkCode
           && request.resource.data.asset == resource.data.asset
           && request.resource.data.network == resource.data.network
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly([
-              'address', 'label', 'status', 'createdBy', 'createdByEmail',
-              'createdAt', 'rotationHours', 'approvedBy', 'approvedByEmail',
-              'approvedAt', 'activatedAt'
-            ])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'address', 'label', 'status', 'createdBy', 'createdByEmail',
+            'createdAt', 'rotationHours', 'approvedBy', 'approvedByEmail',
+            'approvedAt', 'activatedAt'
+          ])
         ) || (
           resource.data.status == 'pending_approval'
           && request.resource.data.status == 'active'
-          && resource.data.createdBy != request.auth.uid
+          && request.resource.data.createdBy != request.auth.uid
           && request.resource.data.approvedBy == request.auth.uid
           && request.resource.data.approvedAt is timestamp
           && request.resource.data.activatedAt is timestamp
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'])
-        )
-      );
-      allow delete: if false;
-    }
-
-    match /adminAuditLog/{id} {
-      allow create: if isAdmin()
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-          'actorUid', 'actorEmail', 'action', 'details', 'createdAt'
-        ]);
-      allow read: if isAdmin();
-      allow update, delete: if false;
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-})
-      ) || (
-        networkCode == 'btc-bitcoin'
-        && address.matches('^bc1[ac-hj-np-z02-9]{11,71}
-      // Customers may read only an explicitly approved, active public destination.
-      allow get, list: if isAdmin() || (signedIn() && resource.data.status == 'active');
-
-      // Exactly one canonical destination document exists per approved network.
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly([
-          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
-          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
-          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
-        ])
-        && destinationId == request.resource.data.networkCode
-        && request.resource.data.networkCode in ['btc-bitcoin', 'eth-ethereum', 'usdt-tron']
-        && request.resource.data.address is string
-        && request.resource.data.address.size() >= 26
-        && request.resource.data.address.size() <= 90
-        && request.resource.data.status == 'pending_approval'
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.rotationHours == 3
-        && request.resource.data.approvedBy == null
-        && request.resource.data.approvedAt == null
-        && request.resource.data.activatedAt == null
-        && (
-          (destinationId == 'btc-bitcoin'
-            && request.resource.data.asset == 'BTC'
-            && request.resource.data.network == 'Bitcoin')
-          || (destinationId == 'eth-ethereum'
-            && request.resource.data.asset == 'ETH'
-            && request.resource.data.network == 'Ethereum')
-          || (destinationId == 'usdt-tron'
-            && request.resource.data.asset == 'USDT'
-            && request.resource.data.network == 'TRON')
-        );
-
-      // An admin may replace the canonical address only by first moving it
-      // back into pending approval. This immediately hides it from customers.
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly([
-          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
-          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
-          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
-        ]) && (
-        (
-          resource.data.status in ['active', 'pending_approval']
-          && request.resource.data.status == 'pending_approval'
-          && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.approvedBy == null
-          && request.resource.data.rotationHours == 3
-          && request.resource.data.networkCode == resource.data.networkCode
-          && request.resource.data.asset == resource.data.asset
-          && request.resource.data.network == resource.data.network
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly([
-              'address', 'label', 'status', 'createdBy', 'createdByEmail',
-              'createdAt', 'rotationHours', 'approvedBy', 'approvedByEmail',
-              'approvedAt', 'activatedAt'
-            ])
-        ) || (
-          resource.data.status == 'pending_approval'
-          && request.resource.data.status == 'active'
-          && resource.data.createdBy != request.auth.uid
-          && request.resource.data.approvedBy == request.auth.uid
-          && request.resource.data.approvedAt is timestamp
-          && request.resource.data.activatedAt is timestamp
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'])
-        )
-      );
-      allow delete: if false;
-    }
-
-    match /adminAuditLog/{id} {
-      allow create: if isAdmin()
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-          'actorUid', 'actorEmail', 'action', 'details', 'createdAt'
-        ]);
-      allow read: if isAdmin();
-      allow update, delete: if false;
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-})
-      ) || (
-        networkCode == 'usdt-tron'
-        && address.matches('^T[1-9A-HJ-NP-Za-km-z]{33}
-      // Customers may read only an explicitly approved, active public destination.
-      allow get, list: if isAdmin() || (signedIn() && resource.data.status == 'active');
-
-      // Exactly one canonical destination document exists per approved network.
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly([
-          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
-          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
-          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
-        ])
-        && destinationId == request.resource.data.networkCode
-        && request.resource.data.networkCode in ['btc-bitcoin', 'eth-ethereum', 'usdt-tron']
-        && request.resource.data.address is string
-        && request.resource.data.address.size() >= 26
-        && request.resource.data.address.size() <= 90
-        && request.resource.data.status == 'pending_approval'
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.rotationHours == 3
-        && request.resource.data.approvedBy == null
-        && request.resource.data.approvedAt == null
-        && request.resource.data.activatedAt == null
-        && (
-          (destinationId == 'btc-bitcoin'
-            && request.resource.data.asset == 'BTC'
-            && request.resource.data.network == 'Bitcoin')
-          || (destinationId == 'eth-ethereum'
-            && request.resource.data.asset == 'ETH'
-            && request.resource.data.network == 'Ethereum')
-          || (destinationId == 'usdt-tron'
-            && request.resource.data.asset == 'USDT'
-            && request.resource.data.network == 'TRON')
-        );
-
-      // An admin may replace the canonical address only by first moving it
-      // back into pending approval. This immediately hides it from customers.
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly([
-          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
-          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
-          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
-        ]) && (
-        (
-          resource.data.status in ['active', 'pending_approval']
-          && request.resource.data.status == 'pending_approval'
-          && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.approvedBy == null
-          && request.resource.data.rotationHours == 3
-          && request.resource.data.networkCode == resource.data.networkCode
-          && request.resource.data.asset == resource.data.asset
-          && request.resource.data.network == resource.data.network
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly([
-              'address', 'label', 'status', 'createdBy', 'createdByEmail',
-              'createdAt', 'rotationHours', 'approvedBy', 'approvedByEmail',
-              'approvedAt', 'activatedAt'
-            ])
-        ) || (
-          resource.data.status == 'pending_approval'
-          && request.resource.data.status == 'active'
-          && resource.data.createdBy != request.auth.uid
-          && request.resource.data.approvedBy == request.auth.uid
-          && request.resource.data.approvedAt is timestamp
-          && request.resource.data.activatedAt is timestamp
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'])
-        )
-      );
-      allow delete: if false;
-    }
-
-    match /adminAuditLog/{id} {
-      allow create: if isAdmin()
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-          'actorUid', 'actorEmail', 'action', 'details', 'createdAt'
-        ]);
-      allow read: if isAdmin();
-      allow update, delete: if false;
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-})
-      );
-    }
-
-    match /cryptoWalletDestinations/{destinationId} {
-      // Customers may read only an explicitly approved, active public destination.
-      allow get, list: if isAdmin() || (signedIn() && resource.data.status == 'active');
-
-      // Exactly one canonical destination document exists per approved network.
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly([
-          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
-          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
-          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
-        ])
-        && destinationId == request.resource.data.networkCode
-        && request.resource.data.networkCode in ['btc-bitcoin', 'eth-ethereum', 'usdt-tron']
-        && request.resource.data.address is string
-        && request.resource.data.address.size() >= 26
-        && request.resource.data.address.size() <= 90
-        && request.resource.data.status == 'pending_approval'
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.rotationHours == 3
-        && request.resource.data.approvedBy == null
-        && request.resource.data.approvedAt == null
-        && request.resource.data.activatedAt == null
-        && (
-          (destinationId == 'btc-bitcoin'
-            && request.resource.data.asset == 'BTC'
-            && request.resource.data.network == 'Bitcoin')
-          || (destinationId == 'eth-ethereum'
-            && request.resource.data.asset == 'ETH'
-            && request.resource.data.network == 'Ethereum')
-          || (destinationId == 'usdt-tron'
-            && request.resource.data.asset == 'USDT'
-            && request.resource.data.network == 'TRON')
-        );
-
-      // An admin may replace the canonical address only by first moving it
-      // back into pending approval. This immediately hides it from customers.
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly([
-          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
-          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
-          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
-        ]) && (
-        (
-          resource.data.status in ['active', 'pending_approval']
-          && request.resource.data.status == 'pending_approval'
-          && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.approvedBy == null
-          && request.resource.data.rotationHours == 3
-          && request.resource.data.networkCode == resource.data.networkCode
-          && request.resource.data.asset == resource.data.asset
-          && request.resource.data.network == resource.data.network
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly([
-              'address', 'label', 'status', 'createdBy', 'createdByEmail',
-              'createdAt', 'rotationHours', 'approvedBy', 'approvedByEmail',
-              'approvedAt', 'activatedAt'
-            ])
-        ) || (
-          resource.data.status == 'pending_approval'
-          && request.resource.data.status == 'active'
-          && resource.data.createdBy != request.auth.uid
-          && request.resource.data.approvedBy == request.auth.uid
-          && request.resource.data.approvedAt is timestamp
-          && request.resource.data.activatedAt is timestamp
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
+          ])
         )
       );
       allow delete: if false;
