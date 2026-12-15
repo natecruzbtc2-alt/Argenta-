@@ -241,6 +241,27 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Core ledger: customers/admins may read their own records; all writes
+    // are performed by trusted Firebase Admin SDK callable functions only.
+    match /ledgerAccounts/{accountId} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /ledgerJournals/{journalId} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /ledgerEntries/{entryId} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /ledgerIdempotency/{key} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
