@@ -245,6 +245,11 @@ service cloud.firestore {
     // the same authenticated customer are allowed. Firestore validates every
     // linked account, journal, entry and idempotency record in the same atomic
     // client transaction. No client can create accounts or add net funds.
+    function isApprovedLedgerCustomer() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/customerProfiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/customerProfiles/$(request.auth.uid)).data.onboardingStatus == 'approved';
+    }
     function ledgerAccountPath(accountId) {
       return /databases/$(database)/documents/ledgerAccounts/$(accountId);
     }
@@ -264,7 +269,7 @@ service cloud.firestore {
       let idemAfter = getAfter(ledgerIdempotencyPath(journal.idempotencyKey)).data;
       let debitEntryAfter = getAfter(/databases/$(database)/documents/ledgerEntries/$(journal.sourceEntryId)).data;
       let creditEntryAfter = getAfter(/databases/$(database)/documents/ledgerEntries/$(journal.destinationEntryId)).data;
-      return signedIn()
+      return isApprovedLedgerCustomer()
         && journal.keys().hasOnly(['journalId', 'type', 'status', 'ownerUid', 'currency', 'amountMinor', 'reference', 'sourceAccountId', 'destinationAccountId', 'sourceEntryId', 'destinationEntryId', 'idempotencyKey', 'totalDebitsMinor', 'totalCreditsMinor', 'createdAt', 'createdBy', 'schemaVersion'])
         && journal.journalId == journalId
         && journal.sourceEntryId is string
@@ -319,7 +324,7 @@ service cloud.firestore {
 
     match /ledgerAccounts/{accountId} {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow create: if signedIn()
+      allow create: if isApprovedLedgerCustomer()
         && request.resource.data.keys().hasOnly(['ownerUid', 'currency', 'accountName', 'status', 'accountType', 'balanceMinor', 'availableBalanceMinor', 'createdAt'])
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.currency in ['EUR', 'GBP', 'USD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']
@@ -367,8 +372,10 @@ service cloud.firestore {
         && request.resource.data.currency == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.currency
         && (
           (request.resource.data.side == 'debit'
+            && entryId == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.sourceEntryId
             && request.resource.data.accountId == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.sourceAccountId)
           || (request.resource.data.side == 'credit'
+            && entryId == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.destinationEntryId
             && request.resource.data.accountId == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.destinationAccountId)
         );
       allow update, delete: if false;
