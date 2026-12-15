@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Asterisk, AudioWaveform, CircleDot, Fingerprint, Globe2, MoveUpRight, ShieldCheck, Sparkles } from 'lucide-react';
 import './styles.css';
+import './brand-system.css';
 
 function Brand(){return <a className="brand" href="#home" aria-label="InteNegra home"><span className="brand-symbol"><i/><i/><i/></span><span>intenegra<span className="brand-period">.</span></span></a>}
 

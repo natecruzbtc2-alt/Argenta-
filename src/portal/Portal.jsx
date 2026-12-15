@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, addDoc, query, where, limit, serverTi
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { ShieldCheck, ArrowRight, LogOut, Wallet, CreditCard, ArrowUpRight, AlertCircle, Building2, ArrowDownToLine, Eye } from 'lucide-react';
 import './portal.css';
+import '../brand-system.css';
 import AdminPanel from './AdminPanel';
 import WithdrawalPanel from './WithdrawalPanel';
 

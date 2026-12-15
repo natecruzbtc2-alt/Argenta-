@@ -1,0 +1,155 @@
+/* InteNegra brand system — premium public site and customer portal */
+:root{
+  --in-forest:#10271c;--in-forest-2:#183b2a;--in-forest-3:#244b35;
+  --in-ivory:#f4f1e8;--in-paper:#ebe9df;--in-gold:#b99564;
+  --in-sage:#b9cba9;--in-ink:#17291f;--in-muted:#778276;
+  --in-line:rgba(28,55,38,.14);
+}
+::selection{background:#c6d7b5;color:#14291d}
+a,button{ -webkit-tap-highlight-color:transparent }
+:focus-visible{outline:2px solid #b99564;outline-offset:4px}
+.in-home{background:var(--in-forest);color:var(--in-ivory)}
+.in-header{height:88px;padding-inline:clamp(22px,7.2%,112px);border-bottom-color:#d8e1d21c;background:#0d1c14c9}
+.brand{font-size:18px;letter-spacing:-.8px}
+.brand-symbol{width:29px;height:29px;border-color:#b9956480}
+.in-header nav{gap:clamp(18px,3vw,42px)}
+.in-header nav a{font-size:10px;letter-spacing:.08em}
+.in-access{padding:13px 17px;border-color:#c6d3bd55;letter-spacing:.06em}
+.in-hero{min-height:900px;padding:132px clamp(22px,7.2%,112px) 0;background:radial-gradient(ellipse at 78% 43%,#294c36 0,transparent 39%),linear-gradient(112deg,#0d1b13,#152c20 62%,#102017)}
+.hero-index,.hero-bottom{font-size:8px;letter-spacing:2px}
+.hero-layout{gap:5%;margin-top:48px}
+.hero-copy h1{font-size:clamp(65px,7.8vw,112px);line-height:.96;letter-spacing:-.09em;margin-top:38px}
+.in-eyebrow{font-size:8px;letter-spacing:2.2px}
+.hero-description{max-width:390px;font-size:13px;line-height:2;color:#b3beb0}
+.in-primary{min-height:52px;padding:0 19px;gap:48px;letter-spacing:.02em}
+.in-discover{letter-spacing:.02em}
+.hero-art{height:570px;background:linear-gradient(145deg,#d4d9c1,#829b7c 48%,#2e4c38);box-shadow:0 36px 90px #0006,0 1px #ffffff45 inset}
+.hero-bottom{left:clamp(22px,7.2%,112px);right:clamp(22px,7.2%,112px);bottom:29px;padding-top:18px}
+.in-manifesto{padding:clamp(90px,10vw,145px) clamp(24px,12%,180px);background:#f0eee5}
+.manifesto-content{gap:9%;margin-top:70px}
+.manifesto-content h2{font-size:clamp(42px,5.7vw,76px);line-height:1.08}
+.manifesto-aside p{font-size:12px;line-height:2;color:#667468}
+.in-experience{padding:clamp(90px,9vw,130px) clamp(24px,10%,150px);background:#e4e7dc}
+.experience-heading{margin-bottom:66px}
+.experience-grid{gap:17px;grid-template-rows:270px 225px}
+.experience-main{min-height:512px;background:linear-gradient(145deg,#1b432f,#102a1d);box-shadow:0 24px 55px #1637241c}
+.experience-side,.experience-wide{transition:transform .35s,box-shadow .35s}
+.experience-side:hover,.experience-wide:hover{transform:translateY(-4px);box-shadow:0 18px 35px #183c281b}
+.in-principles{padding:clamp(90px,10vw,140px) clamp(24px,12%,180px);background:#f3f0e7;gap:9%}
+.principle-list article{padding:27px 0}
+.principle-list article:hover{padding-left:12px;background:linear-gradient(90deg,#e7ecdf,transparent)}
+.in-cta{min-height:490px;background:radial-gradient(ellipse at 75% 50%,#31563d 0,transparent 48%),linear-gradient(120deg,#0d1c13,#1a3927)}
+.cta-content h2{font-size:clamp(58px,7vw,90px);letter-spacing:-.085em}
+.cta-content>a{min-height:48px;padding:0 18px;border:1px solid #d5e2c666}
+.in-footer{padding:26px clamp(22px,7.2%,112px);gap:22px}
+.in-footer>span:nth-of-type(2){max-width:430px;line-height:1.7}
+.in-footer>a{letter-spacing:.1em}
+@keyframes inSoftRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.hero-copy>*{animation:inSoftRise .75s both}
+.hero-copy>*:nth-child(2){animation-delay:.08s}.hero-copy>*:nth-child(3){animation-delay:.15s}.hero-copy>*:nth-child(4){animation-delay:.22s}
+.hero-art{animation:inSoftRise .9s .12s both}
+.brand:hover .brand-symbol{transform:rotate(0);transition:transform .35s}
+.in-home a:focus-visible{outline-color:#c6d7b5}
+.in-home .in-primary:focus-visible{outline-color:#b99564}
+
+/* Customer access: one coherent visual language, from sign-in to overview */
+.bank-portal{background:#f0efe7;color:#17291f}
+.bank-portal .service-status-banner{background:#172f21;color:#e8eddf;border-color:#294b34}
+.bank-portal .service-status-banner svg{color:#c5d5a9}
+.bank-portal .portal-header{height:82px;background:#10271c;color:#f1f0e7;border-bottom:1px solid #ffffff18}
+.bank-portal .portal-brand{color:#f3f0e6;letter-spacing:-.8px}
+.bank-portal .portal-brand span{color:#c6a16e}
+.bank-portal .secure-label{color:#c0cbbd}
+.bank-portal .secure-label svg{color:#c4d7ae}
+.bank-portal .portal-footer{background:#10271c;color:#c0cbbd;border-color:#ffffff18}
+.bank-auth-page{background:#eeede4}
+.bank-auth-page .auth-layout{width:min(1240px,88%);grid-template-columns:minmax(0,1fr) 455px;gap:9%;padding-block:78px}
+.bank-auth-page .auth-story{min-height:540px;padding:35px 0}
+.bank-auth-page .auth-story .eyebrow{color:#a27d4e}
+.bank-auth-page .auth-story h1{font-size:clamp(52px,6.2vw,82px);line-height:1.01;letter-spacing:-.075em;color:#172d20}
+.bank-auth-page .auth-story h1 em{color:#65866b}
+.bank-auth-page .auth-story>p{max-width:400px;color:#68776a;line-height:2}
+.bank-auth-page .auth-points span{color:#4f6655}
+.bank-auth-page .auth-card-art{border-radius:3px;background:radial-gradient(circle at 80% 12%,#718e62 0,transparent 37%),linear-gradient(130deg,#1c4a32,#10271c 70%,#294a33);box-shadow:0 30px 70px #172d2038;transform:rotate(-4deg)}
+.bank-auth-page .auth-panel{border-radius:3px;padding:clamp(28px,3vw,42px);border:1px solid #dfe2d7;background:#faf9f3;box-shadow:0 24px 65px #1b30200d}
+.bank-auth-page .auth-panel h2{font-size:30px;letter-spacing:-1.4px;color:#1a3021}
+.bank-auth-page .auth-panel input{border-radius:2px;background:#fff;border-color:#dfe3d8;height:49px}
+.bank-auth-page .google-signin{border-radius:2px;height:47px}
+.bank-auth-page .primary-action{border-radius:2px;background:#1c432d;min-height:50px}
+.bank-auth-page .primary-action:hover{background:#2c5c3c}
+.bank-auth-page .switch-mode a{color:#315b3d}
+.bank-dashboard-page{background:#eeede5}
+.bank-dashboard-page .portal-header{background:#10271c}
+.bank-dashboard-page .dashboard-shell{width:min(1510px,96%);grid-template-columns:240px minmax(0,1fr);gap:36px;padding-top:42px}
+.bank-dashboard-page .dashboard-sidebar{background:#142d20;border:1px solid #284331;border-radius:2px;padding:20px 13px;box-shadow:0 20px 45px #10271c14}
+.bank-dashboard-page .side-caption{color:#b3c1ad}
+.bank-dashboard-page .side-link{color:#c3cdbf;border-radius:2px;min-height:45px}
+.bank-dashboard-page .side-link svg{color:#b4c7a8}
+.bank-dashboard-page .side-link:hover{background:#294734;color:#fff}
+.bank-dashboard-page .side-link.active{background:#dbe5cf;color:#1b3424;box-shadow:inset 3px 0 #b99564}
+.bank-dashboard-page .side-link.active svg{color:#1b3424}
+.bank-dashboard-page .sidebar-bottom{border-color:#ffffff24;color:#d4e0cd}
+.bank-dashboard-page .sidebar-bottom small{color:#aebcae}
+.bank-dashboard-page .welcome-row{padding:31px 35px;margin-bottom:25px;background:radial-gradient(ellipse at 90% 0%,#526f4b 0,transparent 40%),linear-gradient(120deg,#173b28,#10271c);color:#f3f0e7}
+.bank-dashboard-page .welcome-row h1{color:#f3f0e7;font-size:clamp(30px,3.3vw,44px)}
+.bank-dashboard-page .welcome-row p{color:#c1ccbd}
+.bank-dashboard-page .welcome-row .eyebrow{color:#c6d6b5}
+.bank-dashboard-page .profile-avatar{background:#d9e5ca;color:#183522}
+.bank-dashboard-page .overview-metrics article,.bank-dashboard-page .data-panel,.bank-dashboard-page .onboarding-panel{border-radius:2px;background:#faf9f3;border-color:#dfe2d7;box-shadow:0 14px 35px #172d2008}
+.bank-dashboard-page .overview-metrics article{transition:transform .3s,box-shadow .3s}
+.bank-dashboard-page .overview-metrics article:hover{transform:translateY(-4px);box-shadow:0 22px 42px #172d2014}
+.bank-dashboard-page .metric-icon{border-radius:2px;background:#e3eadb;color:#315a3b}
+.bank-dashboard-page .bank-card{border-radius:2px;background:radial-gradient(circle at 84% 8%,#6f9562 0,transparent 38%),linear-gradient(130deg,#1c5137,#10291d 70%,#273f2c);box-shadow:0 28px 55px #152d1d35,inset 0 1px #ffffff65}
+.bank-dashboard-page .bank-card.card-silver{background:radial-gradient(circle at 84% 8%,#fff 0,transparent 38%),linear-gradient(130deg,#e8eee2,#b7c9b4);color:#253a2d}
+.bank-dashboard-page .card-note{border-radius:2px;background:#f7f5ec;border-color:#d5ddcf}
+.bank-dashboard-page .data-row{border-color:#e6e8df}
+.bank-dashboard-page .data-row:hover{background:#f0f2e9}
+.bank-dashboard-page .onboarding-panel{padding:34px}
+.bank-dashboard-page .onboarding-panel input,.bank-dashboard-page .onboarding-panel select{border-radius:2px}
+.bank-dashboard-page .bank-message{border-radius:2px}
+.bank-portal :is(button,a,input,select):focus-visible{outline:2px solid #b99564;outline-offset:3px}
+.bank-portal button:disabled{cursor:not-allowed}
+.admin-app{background:#eeede5;color:#182d20}
+.admin-app .admin-side{background:#10271c;border-right:1px solid #294632}
+.admin-app .admin-side>a{color:#f2f0e7}
+.admin-app .admin-side nav button{border-radius:2px}
+.admin-app .admin-side nav button.selected{background:#dce6d0;color:#1b3524}
+.admin-app .admin-content header h1{color:#1a3021}
+.admin-app .admin-hero{background:linear-gradient(120deg,#173b28,#10271c);border-radius:2px}
+.admin-app .admin-box,.admin-app .admin-kpis article{border-radius:2px;background:#faf9f3;border-color:#dfe2d7}
+@media(max-width:900px){
+ .bank-auth-page .auth-layout{grid-template-columns:minmax(0,1fr) 410px;gap:5%}
+ .bank-dashboard-page .dashboard-shell{grid-template-columns:190px minmax(0,1fr);gap:22px}
+}
+@media(max-width:700px){
+ .in-header{height:72px}.in-header nav{display:none}.in-access{padding:10px 12px}
+ .in-hero{min-height:auto;padding-top:112px;padding-bottom:78px}
+ .hero-layout{grid-template-columns:1fr;gap:34px;margin-top:35px}
+ .hero-copy{padding:15px 0 0}.hero-copy h1{font-size:clamp(58px,15vw,88px);margin:28px 0 20px}
+ .hero-foot{margin-top:42px}.hero-art{height:min(112vw,470px);transform:none}
+ .hero-bottom{bottom:22px}.hero-bottom span:last-child{display:none}
+ .manifesto-content{grid-template-columns:1fr;gap:35px;margin-top:48px}
+ .manifesto-content h2{font-size:clamp(39px,10vw,62px)}
+ .experience-heading{display:block}.experience-heading>p{margin-top:22px}
+ .experience-grid{grid-template-columns:1fr;grid-template-rows:auto}
+ .experience-main{grid-row:auto;min-height:440px}.experience-side{min-height:235px}.experience-wide{min-height:210px}
+ .in-principles{grid-template-columns:1fr;gap:42px}
+ .principle-list article{grid-template-columns:24px 38px 1fr 18px;gap:10px}
+ .in-cta{min-height:420px}.in-footer{flex-wrap:wrap}.in-footer>span:nth-of-type(2){order:4;flex-basis:100%}
+ .bank-auth-page .auth-layout{grid-template-columns:1fr;width:min(560px,90%);gap:30px;padding-block:38px}
+ .bank-auth-page .auth-story{min-height:410px;padding:20px 0}
+ .bank-auth-page .auth-card-art{right:3%;width:83%;height:190px}
+ .bank-auth-page .auth-panel{padding:27px 22px}
+ .bank-dashboard-page .dashboard-shell{display:block;padding:24px 0 45px}
+ .bank-dashboard-page .dashboard-sidebar{position:static;min-height:0;display:flex;flex-direction:row;overflow:auto;margin-bottom:25px;padding:10px;gap:4px}
+ .bank-dashboard-page .side-caption,.bank-dashboard-page .sidebar-bottom{display:none}
+ .bank-dashboard-page .side-link{flex:none;white-space:nowrap;padding:0 12px}
+ .bank-dashboard-page .welcome-row{padding:25px 20px}
+ .bank-dashboard-page .overview-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .bank-dashboard-page .overview-metrics article{padding:13px 10px;min-height:125px}
+ .bank-dashboard-page .overview-metrics article>b{font-size:20px}
+ .bank-dashboard-page .cards-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ .in-home *, .in-home *:before,.in-home *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
