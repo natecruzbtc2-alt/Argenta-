@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
+import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
 import { ArrowLeftRight, History, RefreshCw } from 'lucide-react';
 import { auth, db } from '../lib/firebase';
 
@@ -31,7 +31,7 @@ export default function LedgerHistory() {
     setError('');
     try {
       const [journalSnap, accountSnap] = await Promise.all([
-        getDocs(query(collection(db, 'ledgerJournals'), where('ownerUid', '==', user.uid), limit(100))),
+        getDocs(query(collection(db, 'ledgerJournals'), where('ownerUid', '==', user.uid), orderBy('createdAt', 'desc'), limit(100))),
         getDocs(query(collection(db, 'ledgerAccounts'), where('ownerUid', '==', user.uid), limit(100)))
       ]);
       const rows = journalSnap.docs.map(item => ({ id: item.id, ...item.data() }));
