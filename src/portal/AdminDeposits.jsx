@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {addDoc,collection,doc,getDoc,getDocs,limit,query,runTransaction,serverTimestamp} from 'firebase/firestore';
+import {addDoc,collection,doc,getDocs,limit,query,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {db} from '../lib/firebase';
 import {Plus,RefreshCw,ArrowUpRight,CheckCircle2,Info} from 'lucide-react';
 import './admin.css';
@@ -45,7 +45,7 @@ export default function AdminDeposits({customers=[],user}){
     if(adjustmentRef)accountData.lastAdminAdjustmentId=adjustmentRef.id;
     tx.set(accountRef,accountData);
     if(adjustmentRef)tx.set(adjustmentRef,{
-     adjustmentId:adjustmentRef.id,accountId:accountRef.id,ownerUid:old.ownerUid,
+     adjustmentId:adjustmentRef.id,accountId:accountRef.id,ownerUid:old.ownerUid,legacyBankAccountId:oldDoc.id,
      currency:old.currency,amountMinor:amount,balanceBeforeMinor:0,balanceAfterMinor:amount,
      description:'Migrated existing internal test-ledger balance',
      type:'legacy_test_balance_migration',isRealFunds:false,actorUid:user.uid,
