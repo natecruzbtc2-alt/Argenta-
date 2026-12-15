@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {addDoc,collection,getDocs,serverTimestamp,doc,getDoc,writeBatch,setDoc} from 'firebase/firestore';
+import {collection,getDocs,serverTimestamp,doc,getDoc,writeBatch,setDoc} from 'firebase/firestore';
 import {db} from '../lib/firebase';
 import {AlertTriangle,CheckCircle2,Clock3,RefreshCw,ShieldCheck} from 'lucide-react';
 
@@ -26,8 +26,10 @@ export default function AdminCryptoWallets({user}){
  const submit=async(e)=>{e.preventDefault();setMessage('');setError('');if(!validAddress(asset,address.trim())){setError('Address format does not match the selected network. Check the address and network carefully.');return;}setBusy(true);try{
   const destinationRef=doc(db,'cryptoWalletDestinations',selected.networkCode);
   const previous=await getDoc(destinationRef);
-  await setDoc(destinationRef,{asset:selected.asset,network:selected.network,networkCode:selected.networkCode,standard:selected.standard,address:address.trim(),label:label.trim()||'Destination',status:'pending_approval',createdBy:user.uid,createdByEmail:user.email||'',createdAt:serverTimestamp(),rotationHours:3,approvedBy:null,approvedByEmail:null,approvedAt:null,activatedAt:null});
-  await addDoc(collection(db,'adminAuditLog'),{actorUid:user.uid,actorEmail:user.email||'',action:'crypto_destination_submitted',details:{asset:selected.asset,network:selected.network,networkCode:selected.networkCode,previousAddress:previous.exists()?previous.data().address:null,newAddress:address.trim()},createdAt:serverTimestamp()});
+  const batch=writeBatch(db);
+  batch.set(destinationRef,{asset:selected.asset,network:selected.network,networkCode:selected.networkCode,standard:selected.standard,address:address.trim(),label:label.trim()||'Destination',status:'pending_approval',createdBy:user.uid,createdByEmail:user.email||'',createdAt:serverTimestamp(),rotationHours:3,approvedBy:null,approvedByEmail:null,approvedAt:null,activatedAt:null});
+  batch.set(doc(collection(db,'adminAuditLog')),{actorUid:user.uid,actorEmail:user.email||'',action:'crypto_destination_submitted',details:{asset:selected.asset,network:selected.network,networkCode:selected.networkCode,previousAddress:previous.exists()?previous.data().address:null,newAddress:address.trim()},createdAt:serverTimestamp()});
+  await batch.commit();
   setMessage('Destination submitted for approval. The previous address is no longer shown to customers while this change awaits a second administrator.');await refresh();
  }catch(e){setError('Submission failed: '+e.message)}finally{setBusy(false)}};
  const approve=async(item)=>{if(item.createdBy===user.uid){setError('A different authorised administrator must approve this destination.');return;}setBusy(true);setError('');setMessage('');try{
