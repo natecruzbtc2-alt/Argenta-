@@ -52,7 +52,7 @@ Admin access must be independently authorised, least-privilege, auditable and pr
 - Deliver the complete public information architecture and the complete customer/admin platform.
 - Cryptocurrency must have first-class navigation and dedicated wallet, buy/sell, deposit, withdrawal, transfer and transaction-history experiences.
 - Preserve existing working authentication, onboarding, customer data, admin, deposit and withdrawal components. Refactor incrementally; do not replace blindly.
-- Use real provider integrations for any capability labelled live. Provider webhooks must be authenticated and idempotent; provider records, not client state, are authoritative for balances and transaction status.
+- Use real provider integrations for any capability labelled live. Wallet integration is limited to MetaMask and Trust Wallet self-custody; InteNegra must never hold customer private keys or seed phrases. Customer wallet transactions must be signed in the chosen wallet. Buy/sell/swap features remain wallet-native and must not imply InteNegra-operated exchange execution. Provider records, not client state, are authoritative for balances and transaction status.
 - Never store seed phrases, private keys, card PAN/CVV or signing secrets in browser code, Firestore documents or source control.
 - No fabricated prices, balances, transaction histories, confirmations, wallet addresses, provider status or successful transfers.
 - Until a real provider is selected, contracted, configured and tested, crypto UI may be developed in a clearly labelled integration-pending state. Do not claim a testnet or mock integration is live money movement.
@@ -96,3 +96,8 @@ Admin access must be independently authorised, least-privilege, auditable and pr
 - [ ] Responsive and accessibility checks pass.
 - [ ] Build and tests pass; changes are reviewed in a PR.
 - [ ] Production deployment occurs only after explicit approval.
+
+
+## Crypto wallet provider restriction
+
+Only MetaMask and Trust Wallet are approved. Do not add custodial providers, exchanges, ramps, or other wallet applications without explicit owner approval. See [CRYPTO_WALLET_ARCHITECTURE.md](./CRYPTO_WALLET_ARCHITECTURE.md) and [CRYPTO_PROVIDER_ASSESSMENT.md](./CRYPTO_PROVIDER_ASSESSMENT.md).
