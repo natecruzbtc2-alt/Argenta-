@@ -79,3 +79,24 @@
 .in-mobile-links{position:absolute;right:0;top:42px;width:220px;padding:12px;background:var(--ivory);border:1px solid #123d2d22;box-shadow:0 16px 35px #09281e22;display:grid;gap:0}
 .in-mobile-links a{padding:12px 10px;border-bottom:1px solid #123d2d12;font-size:12px;color:var(--forest)}
 .in-mobile-links a:last-child{border:0;color:#92713a;font-weight:700}
+
+.in-crypto-wallet-area{max-width:780px;margin:48px auto 0}
+.in-wallet-connect{background:#fffdf6;border:1px solid #d6c69d;border-radius:12px;padding:22px;color:#183e2e;box-shadow:0 18px 50px #173d2d0d}
+.in-wallet-connect-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.in-wallet-icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#123d2d;color:#d5b66e}
+.in-wallet-connect-head b{display:block;font-size:15px}
+.in-wallet-connect-head p{margin:5px 0 0;color:#748075;font-size:12px}
+.in-wallet-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.in-wallet-buttons button,.in-wallet-actions button{border:1px solid #c9b77e;background:#f7f4e9;color:#183e2e;border-radius:7px;padding:13px 14px;font:700 12px inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px}
+.in-wallet-buttons button:first-child{background:#123d2d;color:#f7f2df;border-color:#123d2d}
+.in-wallet-buttons button:disabled{opacity:.55;cursor:wait}
+.in-wallet-connected{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;background:#f1f4ed;border-radius:8px}
+.in-wallet-connected>div:first-child{display:grid;gap:5px}
+.in-wallet-connected-label{display:flex;align-items:center;gap:5px;font-size:9px;font-weight:800;letter-spacing:.1em;color:#39744f}
+.in-wallet-connected b{font-size:16px;letter-spacing:.04em}
+.in-wallet-connected small{font-size:11px;color:#758074}
+.in-wallet-actions{display:flex;gap:6px}
+.in-wallet-actions button{padding:9px}
+.in-wallet-disclaimer,.in-wallet-error{font-size:11px;line-height:1.6;margin:14px 0 0;color:#778276}
+.in-wallet-error{color:#a33d32}
+@media(max-width:600px){.in-wallet-buttons{grid-template-columns:1fr}.in-wallet-connected{align-items:flex-start;flex-direction:column}}
