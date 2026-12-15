@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 
 const CURRENCIES = new Set(['EUR', 'GBP', 'USD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']);
@@ -34,7 +34,8 @@ export async function postCustomerInternalTransfer({
   destinationAccountId,
   amountMinor,
   currency,
-  reference = ''
+  reference = '',
+  idempotencyKey
 }) {
   const user = auth.currentUser;
   if (!user) throw new Error('Sign in to transfer.');
@@ -50,7 +51,7 @@ export async function postCustomerInternalTransfer({
   if (!CURRENCIES.has(currency)) throw new Error('Unsupported currency.');
   if (typeof reference !== 'string' || reference.length > 120) throw new Error('Reference is too long.');
 
-  const idempotencyKey = crypto.randomUUID().replaceAll('-', '');
+  if (typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) throw new Error('A valid transfer retry key is required.');
   const journalRef = doc(collection(db, 'ledgerJournals'));
   const debitEntryRef = doc(collection(db, 'ledgerEntries'));
   const creditEntryRef = doc(collection(db, 'ledgerEntries'));
@@ -64,7 +65,13 @@ export async function postCustomerInternalTransfer({
       transaction.get(sourceRef),
       transaction.get(destinationRef)
     ]);
-    if (prior.exists()) return { journalId: prior.data().journalId, duplicate: true };
+    if (prior.exists()) {
+      const previous = prior.data();
+      if (previous.ownerUid !== user.uid || previous.sourceAccountId !== sourceAccountId ||
+          previous.destinationAccountId !== destinationAccountId || previous.amountMinor !== amountMinor ||
+          previous.currency !== currency) throw new Error('This retry key was already used for a different transfer.');
+      return { journalId: previous.journalId, duplicate: true };
+    }
     if (!sourceSnap.exists() || !destinationSnap.exists()) throw new Error('One or both accounts were not found.');
 
     const source = sourceSnap.data();
