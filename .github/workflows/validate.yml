@@ -1,0 +1,30 @@
+name: Validate InteNegra
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["feature/usdt-self-custody-wallets"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install frontend dependencies
+        run: npm install
+      - name: Run tests
+        run: npm test
+      - name: Build frontend
+        run: npm run build
+      - name: Install Functions dependencies
+        run: npm install
+        working-directory: functions
+      - name: Check Functions JavaScript syntax
+        run: node --check functions/index.js
