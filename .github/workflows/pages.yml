@@ -40,5 +40,16 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Configure wallet verification origin
+        env:
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+        run: |
+          if [ -z "$APP_ORIGIN" ]; then
+            echo "Set the GitHub Actions repository variable APP_ORIGIN to the exact public app origin before deploying."
+            exit 1
+          fi
+          printf 'APP_ORIGIN=%s\n' "$APP_ORIGIN" > functions/.env.integra-58639
+      - name: Deploy wallet verification Functions
+        run: npx --yes firebase-tools deploy --only functions --project integra-58639
       - name: Deploy Hosting and Firestore security rules
         run: npx --yes firebase-tools deploy --only hosting,firestore:rules --project integra-58639
