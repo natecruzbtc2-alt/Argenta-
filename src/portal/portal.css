@@ -431,3 +431,9 @@
 .bank-dashboard-page .dashboard-content[data-active-section="security"] .dashboard-section:not(#security),
 .bank-dashboard-page .dashboard-content[data-active-section="support"] .dashboard-section:not(#support){display:none}
 .bank-dashboard-page .dashboard-content[data-active-section]:not([data-active-section="overview"]) .dashboard-section{margin-top:0}
+
+/* MetaMask and Trust Wallet connection panel in the customer workspace */
+.bank-dashboard-page .in-wallet-connect{margin-top:18px;max-width:780px}
+.bank-dashboard-page .in-wallet-connect-head b{color:#173d2c}
+.bank-dashboard-page .in-wallet-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.bank-dashboard-page .in-wallet-buttons{grid-template-columns:1fr}}
