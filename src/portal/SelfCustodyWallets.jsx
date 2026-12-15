@@ -84,8 +84,10 @@ export default function SelfCustodyWallets() {
       const tronWeb = window.tronWeb || link.tronWeb;
       const address = tronWeb?.defaultAddress?.base58;
       if (!address || !tronWeb?.contract) throw new Error('TRON wallet is not ready. Unlock TronLink and try again.');
-      const network = tronWeb.fullNode?.host || '';
-      if (network && !network.includes('trongrid.io') && !network.includes('tron')) throw new Error('Please connect to TRON Mainnet.');
+      const network = String(tronWeb.fullNode?.host || '').toLowerCase();
+      if (!network || /shasta|nile|testnet|devnet/.test(network) || (!network.includes('trongrid.io') && !network.includes('tron'))) {
+        throw new Error('Please connect to TRON Mainnet. Testnet wallets are not supported.');
+      }
       const contract = await tronWeb.contract().at(TRON_USDT);
       const raw = await contract.balanceOf(address).call();
       setTron({ address, balance: formatUsdt(raw.toString()) });
