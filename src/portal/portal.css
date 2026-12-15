@@ -402,3 +402,13 @@
 .bank-dashboard-page .card-dialog{z-index:1001}
 .bank-dashboard-page .card-manage-trigger,.bank-dashboard-page .card-detail-trigger,.bank-dashboard-page .card-manage-secondary{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation}
 @media(max-width:420px){.bank-dashboard-page .card-number-row .card-number{font-size:10px;letter-spacing:1px}.bank-dashboard-page .card-reveal-button{padding:0 8px;min-height:32px}}
+
+/* InteNegra crypto workspace and expanded customer navigation */
+.bank-dashboard-page .crypto-readiness-panel{display:grid;grid-template-columns:76px minmax(0,1fr);gap:22px;align-items:center;padding:26px;border:1px solid #c9a45c55;background:linear-gradient(120deg,#f5f4ec,#e9eee6);border-radius:10px}
+.bank-dashboard-page .crypto-readiness-mark{width:66px;height:66px;display:grid;place-items:center;border-radius:50%;background:#123d2d;color:#d4b36c;font:500 35px Manrope,serif;box-shadow:0 12px 30px #123d2d22}
+.bank-dashboard-page .crypto-readiness-panel b{font:700 18px Manrope;color:#173d2c}
+.bank-dashboard-page .crypto-readiness-panel p{max-width:720px;color:#66766b;font-size:13px;line-height:1.75;margin:8px 0 13px}
+.bank-dashboard-page .crypto-pending-label{display:inline-flex;padding:7px 10px;background:#e5ddc8;color:#735c2d;font-size:9px;font-weight:800;letter-spacing:.1em;border-radius:3px}
+.bank-dashboard-page .dashboard-sidebar .side-link{white-space:nowrap}
+.bank-dashboard-page .dashboard-sidebar{overflow-y:auto}
+@media(max-width:650px){.bank-dashboard-page .crypto-readiness-panel{grid-template-columns:1fr;padding:20px}.bank-dashboard-page .crypto-readiness-mark{width:52px;height:52px;font-size:28px}}
