@@ -43,6 +43,10 @@ export const createWalletVerificationChallenge = onCall(async (request) => {
   if (!['https:', 'http:'].includes(parsed.protocol) || (parsed.protocol === 'http:' && parsed.hostname !== 'localhost')) {
     throw new HttpsError('failed-precondition', 'APP_ORIGIN must be a secure HTTPS origin.');
   }
+  const requestOrigin = request.rawRequest?.headers?.origin;
+  if (typeof requestOrigin !== 'string' || requestOrigin !== parsed.origin) {
+    throw new HttpsError('permission-denied', 'Wallet verification requests must come from the configured InteNegra app origin.');
+  }
   const rateRef = db.collection('walletChallengeLimits').doc(`${uid}_${chain}`);
   await db.runTransaction(async (tx) => {
     const prior = await tx.get(rateRef);
