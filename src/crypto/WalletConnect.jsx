@@ -2,11 +2,7 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Wallet,LogOut,Copy,ExternalLink,ShieldCheck} from 'lucide-react';
 
 const shorten=(address)=>address?address.slice(0,7)+'…'+address.slice(-5):'';
-const networks={
- '0x1':'Ethereum','0x89':'Polygon','0x38':'BNB Smart Chain','0xa4b1':'Arbitrum One',
- '0xa':'Optimism','0x2105':'Base','0xe708':'Linea','0xa86a':'Avalanche C-Chain',
- '0x144':'zkSync Era','0x19':'Cronos','0x171':'PulseChain'
-};
+const networks={ '0x1':'Ethereum Mainnet' };
 function nativeBalance(raw){
  try{
   const n=BigInt(raw||'0'),whole=n/1000000000000000000n,frac=(n%1000000000000000000n).toString().padStart(18,'0').slice(0,6).replace(/0+$/,'');
