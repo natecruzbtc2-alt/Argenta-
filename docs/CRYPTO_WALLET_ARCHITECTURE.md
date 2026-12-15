@@ -13,7 +13,7 @@ The only approved wallet applications are MetaMask and Trust Wallet. InteNegra d
 
 ## First supported connection scope
 
-The first connection layer uses EIP-1193 providers exposed by MetaMask and Trust Wallet. It supports wallet extensions and the wallets' in-app browsers. External mobile QR connection requires a configured WalletConnect project and explicit provider filtering; do not silently enable arbitrary wallet providers.
+The first connection layer uses only the EIP-1193 providers exposed directly by MetaMask and Trust Wallet. It supports their browser extensions and in-app browsers. Do not add WalletConnect, a third-party relay, QR aggregator, another wallet connector or any additional wallet application. If a direct mobile connection path is not available, instruct the customer to open InteNegra inside the approved wallet's own browser.
 
 ## Transaction safety
 
