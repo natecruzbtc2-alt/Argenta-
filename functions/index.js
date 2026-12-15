@@ -43,6 +43,15 @@ export const createWalletVerificationChallenge = onCall(async (request) => {
   if (!['https:', 'http:'].includes(parsed.protocol) || (parsed.protocol === 'http:' && parsed.hostname !== 'localhost')) {
     throw new HttpsError('failed-precondition', 'APP_ORIGIN must be a secure HTTPS origin.');
   }
+  const rateRef = db.collection('walletChallengeLimits').doc(`${uid}_${chain}`);
+  await db.runTransaction(async (tx) => {
+    const prior = await tx.get(rateRef);
+    const lastIssuedAt = prior.exists ? prior.data().lastIssuedAt?.toMillis?.() : 0;
+    if (lastIssuedAt && Date.now() - lastIssuedAt < 15000) {
+      throw new HttpsError('resource-exhausted', 'Please wait a few seconds before requesting another wallet verification message.');
+    }
+    tx.set(rateRef, { ownerUid: uid, chain, lastIssuedAt: Timestamp.now() });
+  });
   const challengeId = randomBytes(24).toString('hex');
   const nonce = randomBytes(32).toString('hex');
   const issuedAt = new Date();
