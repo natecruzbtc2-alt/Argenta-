@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, addDoc, query, where, limit, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, addDoc, query, where, limit, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { ShieldCheck, ArrowRight, LogOut, Wallet, CreditCard, ArrowUpRight, AlertCircle, Building2, ArrowDownToLine, Eye } from 'lucide-react';
 import './portal.css';
@@ -37,7 +37,13 @@ export default function Portal() {
   }, {});
 
   useEffect(()=>{if(!auth)return;return onAuthStateChanged(auth,user=>{setSession(user||null);setIsAdmin(false)});},[]);
-  useEffect(()=>{if(!session||!db)return;let alive=true;(async()=>{
+  useEffect(()=>{if(!session||!db)return;let alive=true;
+    const unsubscribeAccounts=onSnapshot(
+      query(collection(db,'ledgerAccounts'),where('ownerUid','==',session.uid)),
+      snapshot=>{if(alive)setAccounts(snapshot.docs.map(x=>({id:x.id,...x.data()})));},
+      dataError=>{if(alive)setMessage(dataError.code||dataError.message);}
+    );
+    (async()=>{
     // Check the administrator allowlist independently of all customer-data reads.
     try {
       const admin=await getDoc(doc(db,'adminUsers',session.uid));
@@ -56,17 +62,13 @@ export default function Portal() {
       if(alive)setMessage(`Customer profile read failed: ${profileError.code||profileError.message}`);
     }
     try {
-      const [a,t]=await Promise.all([
-        getDocs(query(collection(db,'ledgerAccounts'),where('ownerUid','==',session.uid))),
-        getDocs(query(collection(db,'paymentRequests'),where('ownerUid','==',session.uid),limit(8)))
-      ]);
+      const t=await getDocs(query(collection(db,'paymentRequests'),where('ownerUid','==',session.uid),limit(8)));
       if(!alive)return;
-      setAccounts(a.docs.map(x=>({id:x.id,...x.data()})));
       setPayments(t.docs.map(x=>({id:x.id,...x.data()})));
     } catch(dataError) {
       if(alive)setMessage(dataError.code||dataError.message);
     }
-  })();return()=>{alive=false}},[session]);
+  })();return()=>{alive=false;unsubscribeAccounts();}},[session]);
   async function authSubmit(e){e.preventDefault();setBusy(true);setMessage('');try{
     if(mode==='signup'){
       const credential=await createUserWithEmailAndPassword(auth,email,password);

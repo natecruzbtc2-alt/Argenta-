@@ -340,7 +340,45 @@ service cloud.firestore {
 
     match /ledgerAccounts/{accountId} {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow create: if isApprovedLedgerCustomer()
+      allow create: if (
+        isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'currency', 'accountName', 'accountReference', 'status',
+          'accountType', 'balanceMinor', 'availableBalanceMinor', 'createdAt',
+          'createdByAdmin', 'legacyBankAccountId', 'lastAdminAdjustmentId'
+        ])
+        && request.resource.data.ownerUid is string
+        && request.resource.data.currency in ['EUR', 'GBP', 'USD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']
+        && request.resource.data.accountName is string
+        && request.resource.data.accountName.size() > 0
+        && request.resource.data.accountName.size() <= 60
+        && request.resource.data.accountReference is string
+        && request.resource.data.status == 'active'
+        && request.resource.data.accountType == 'customer_current'
+        && request.resource.data.balanceMinor is int
+        && request.resource.data.balanceMinor >= 0
+        && request.resource.data.availableBalanceMinor == request.resource.data.balanceMinor
+        && request.resource.data.createdByAdmin == request.auth.uid
+        && (
+          request.resource.data.balanceMinor == 0
+          || (
+            request.resource.data.legacyBankAccountId is string
+            && request.resource.data.lastAdminAdjustmentId is string
+            && existsAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId))
+            && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.accountId == accountId
+            && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.type == 'legacy_test_balance_migration'
+            && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.balanceBeforeMinor == 0
+            && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.balanceAfterMinor == request.resource.data.balanceMinor
+            && exists(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId))
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.ownerUid == request.resource.data.ownerUid
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.currency == request.resource.data.currency
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.balanceMinor == request.resource.data.balanceMinor
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.ledgerMode == 'simulated'
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.isRealFunds == false
+          )
+        )
+      ) || (
+        isApprovedLedgerCustomer()
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'currency', 'accountName', 'status', 'accountType',
           'balanceMinor', 'availableBalanceMinor', 'createdAt'
@@ -353,9 +391,11 @@ service cloud.firestore {
         && request.resource.data.status == 'active'
         && request.resource.data.accountType == 'customer_current'
         && request.resource.data.balanceMinor == 0
-        && request.resource.data.availableBalanceMinor == 0;
+        && request.resource.data.availableBalanceMinor == 0
+      );
       allow delete: if false;
-      allow update: if signedIn()
+      allow update: if (
+        signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['balanceMinor', 'availableBalanceMinor', 'updatedAt', 'lastJournalId'])
@@ -372,7 +412,76 @@ service cloud.firestore {
             && request.resource.data.balanceMinor == resource.data.balanceMinor + getAfter(ledgerJournalPath(request.resource.data.lastJournalId)).data.amountMinor
           )
         )
-        && request.resource.data.availableBalanceMinor == request.resource.data.balanceMinor;
+        && request.resource.data.availableBalanceMinor == request.resource.data.balanceMinor
+      ) || (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['balanceMinor', 'availableBalanceMinor', 'lastAdminAdjustmentId', 'updatedAt'])
+        && request.resource.data.lastAdminAdjustmentId is string
+        && !exists(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId))
+        && existsAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId))
+        && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.accountId == accountId
+        && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.ownerUid == resource.data.ownerUid
+        && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.currency == resource.data.currency
+        && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.balanceBeforeMinor == resource.data.balanceMinor
+        && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.balanceAfterMinor == request.resource.data.balanceMinor
+        && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.actorUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.isRealFunds == false
+        && request.resource.data.balanceMinor is int
+        && request.resource.data.balanceMinor > resource.data.balanceMinor
+        && request.resource.data.availableBalanceMinor == request.resource.data.balanceMinor
+      );
+    }
+
+    match /adminLedgerAdjustments/{adjustmentId} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'adjustmentId', 'accountId', 'ownerUid', 'legacyBankAccountId', 'currency', 'amountMinor',
+          'balanceBeforeMinor', 'balanceAfterMinor', 'description', 'type',
+          'isRealFunds', 'actorUid', 'actorEmail', 'createdAt'
+        ])
+        && request.resource.data.adjustmentId == adjustmentId
+        && request.resource.data.accountId is string
+        && request.resource.data.ownerUid is string
+        && request.resource.data.currency in ['EUR', 'GBP', 'USD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']
+        && request.resource.data.amountMinor is int
+        && request.resource.data.amountMinor > 0
+        && request.resource.data.amountMinor <= 100000000000
+        && request.resource.data.balanceBeforeMinor is int
+        && request.resource.data.balanceAfterMinor == request.resource.data.balanceBeforeMinor + request.resource.data.amountMinor
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 120
+        && request.resource.data.type in ['manual_test_credit', 'legacy_test_balance_migration']
+        && request.resource.data.isRealFunds == false
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail is string
+        && request.resource.data.createdAt is timestamp
+        && (
+          (
+            request.resource.data.type == 'manual_test_credit'
+            && exists(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId))
+            && get(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId)).data.ownerUid == request.resource.data.ownerUid
+            && get(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId)).data.currency == request.resource.data.currency
+            && get(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId)).data.balanceMinor == request.resource.data.balanceBeforeMinor
+          ) || (
+            request.resource.data.type == 'legacy_test_balance_migration'
+            && request.resource.data.balanceBeforeMinor == 0
+            && request.resource.data.legacyBankAccountId is string
+            && exists(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId))
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.ownerUid == request.resource.data.ownerUid
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.currency == request.resource.data.currency
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.balanceMinor == request.resource.data.amountMinor
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.ledgerMode == 'simulated'
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.isRealFunds == false
+            && !exists(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId))
+          )
+        )
+        && getAfter(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId)).data.ownerUid == request.resource.data.ownerUid
+        && getAfter(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId)).data.currency == request.resource.data.currency
+        && getAfter(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId)).data.balanceMinor == request.resource.data.balanceAfterMinor
+        && getAfter(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId)).data.lastAdminAdjustmentId == adjustmentId;
+      allow update, delete: if false;
     }
 
     match /ledgerJournals/{journalId} {
