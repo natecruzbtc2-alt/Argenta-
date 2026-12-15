@@ -80,19 +80,18 @@ export const verifyWalletOwnership = onCall(async (request) => {
   }
   const challengeRef = db.collection('walletChallenges').doc(challengeId);
   let challenge;
+  let expired = false;
   await db.runTransaction(async (tx) => {
     const snapshot = await tx.get(challengeRef);
     if (!snapshot.exists) throw new HttpsError('not-found', 'Verification challenge not found or already used.');
     const data = snapshot.data();
     if (data.ownerUid !== uid) throw new HttpsError('permission-denied', 'This challenge belongs to another account.');
     if (data.consumed) throw new HttpsError('failed-precondition', 'This verification challenge has already been used.');
-    if (data.expiresAt.toMillis() < Date.now()) {
-      tx.update(challengeRef, { consumed: true });
-      throw new HttpsError('deadline-exceeded', 'Verification challenge expired. Start again.');
-    }
     challenge = data;
+    expired = data.expiresAt.toMillis() < Date.now();
     tx.update(challengeRef, { consumed: true, consumedAt: Timestamp.now() });
   });
+  if (expired) throw new HttpsError('deadline-exceeded', 'Verification challenge expired. Start again.');
 
   let recovered;
   try {
