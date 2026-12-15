@@ -99,7 +99,7 @@ function DetailPage({page}){
   return <section className={page.featured?'in-detail in-detail-featured':'in-detail'}>
     <div className="in-detail-top"><span className="in-eyebrow">{page.eyebrow}</span><span>INTENEGRA / {page.eyebrow.split(' ')[0]}</span></div>
     <div className="in-detail-layout"><div><div className="in-detail-icon"><Icon size={26}/></div><h1>{page.title}</h1><p className="in-detail-intro">{page.intro}</p><a className="in-button" href="/app">Enter client access <ArrowUpRight size={17}/></a></div><div className="in-detail-points">{page.points.map(([title,copy],i)=><article key={title}><span>0{i+1}</span><div><h2>{title}</h2><p>{copy}</p></div></article>)}</div></div>
-    {page.featured&&<div className="in-crypto-wallet-area"><WalletConnect/></div><div className="in-crypto-status"><ShieldCheck size={17}/><p>MetaMask and Trust Wallet are the only supported wallet apps. Wallet connection reads public blockchain data; signing and transaction approval stay inside your chosen wallet. No custody, exchange or fiat on/off-ramp is provided by InteNegra.</p></div>}
+    {page.featured&&<><div className="in-crypto-wallet-area"><WalletConnect/></div><div className="in-crypto-status"><ShieldCheck size={17}/><p>MetaMask and Trust Wallet are the only supported wallet apps. Wallet connection reads public blockchain data; signing and transaction approval stay inside your chosen wallet. No custody, exchange or fiat on/off-ramp is provided by InteNegra.</p></div></>}
   </section>
 }
 
