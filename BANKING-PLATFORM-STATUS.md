@@ -14,8 +14,8 @@ The multi-page rebuild is isolated on `feature/intenegra-multipage-rebuild`. Pro
 - Added customer workspace navigation and deep-link routes for dashboard, accounts, payments, cards, withdrawals, crypto wallet, buy/sell crypto, crypto transfers, transactions, profile/settings, security and support.
 - Added admin operations sections for provider deposits, payment oversight and crypto transaction oversight, while relabelling the existing manual simulated account funding as a test ledger.
 - Added the customer Crypto Zone for BTC / Bitcoin, ETH / Ethereum and USDT / TRON (TRC-20), with explicit network labels and customer visibility limited to approved active destinations.
-- Added the admin crypto destination manager with the three owner-supplied public addresses prefilled, network-specific format checks, pending approval queue and two-administrator approval rules.
-- Added Firestore rules for admin-only destination submissions, second-admin activation, customer read-only access to active destinations and superseding prior active destinations.
+- Added the admin crypto destination manager with the three owner-supplied public addresses prefilled, network-specific format checks, pending approval queue and two-administrator approval rules. Replacing a configured address immediately moves that network's single canonical destination back to pending approval, hiding it from customers until re-approved.
+- Added Firestore rules for admin-only destination submissions, second-admin activation and customer read-only access to active destinations.
 - Added a provider-neutral crypto transaction domain module, strict status-transition guards, event-ID helper and automated tests.
 - Added a MetaMask / Trust Wallet-only self-custody architecture and provider restriction assessment.
 - Added responsive styling for the new public website and crypto workspace.
