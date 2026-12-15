@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {collection,getDocs,serverTimestamp,doc,getDoc,writeBatch,setDoc} from 'firebase/firestore';
 import {db} from '../lib/firebase';
+import {isValidCryptoDestinationAddress} from './address-validation.js';
 import {AlertTriangle,CheckCircle2,Clock3,RefreshCw,ShieldCheck} from 'lucide-react';
 
 const PRESETS=[
@@ -8,12 +9,6 @@ const PRESETS=[
  {asset:'BTC',network:'Bitcoin',networkCode:'btc-bitcoin',standard:'Native BTC',address:'bc1qwtlzcy24t2xe3k7q607k4myttanspdwlmsvhes'},
  {asset:'USDT',network:'TRON',networkCode:'usdt-tron',standard:'TRC-20',address:'TEp4wYZcYtyGCMyr28f9bYovNYpcpWX9cU'}
 ];
-const validAddress=(code,address)=>{
- if(code==='eth-ethereum')return /^0x[a-fA-F0-9]{40}$/.test(address);
- if(code==='btc-bitcoin')return /^(bc1)[ac-hj-np-z02-9]{11,71}$/.test(address);
- if(code==='usdt-tron')return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address);
- return false;
-};
 const stamp=v=>v?.toDate?v.toDate().toLocaleString():'—';
 export default function AdminCryptoWallets({user}){
  const [items,setItems]=useState([]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
@@ -23,7 +18,7 @@ export default function AdminCryptoWallets({user}){
  const selected=PRESETS.find(x=>x.networkCode===asset);
  const active=useMemo(()=>items.filter(x=>x.status==='active'),[items]);
  const pending=useMemo(()=>items.filter(x=>x.status==='pending_approval'),[items]);
- const submit=async(e)=>{e.preventDefault();setMessage('');setError('');if(!validAddress(asset,address.trim())){setError('Address format does not match the selected network. Check the address and network carefully.');return;}setBusy(true);try{
+ const submit=async(e)=>{e.preventDefault();setMessage('');setError('');if(!isValidCryptoDestinationAddress(asset,address.trim())){setError('Address format does not match the selected network. Check the address and network carefully.');return;}setBusy(true);try{
   const destinationRef=doc(db,'cryptoWalletDestinations',selected.networkCode);
   const previous=await getDoc(destinationRef);
   const batch=writeBatch(db);
