@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, ArrowUpRight, ShieldCheck, Wallet, CreditCard, Building2, Globe2, CircleHelp, LockKeyhole, Sparkles, Menu } from 'lucide-react';
 import './public.css';
+import WalletConnect from '../crypto/WalletConnect.jsx';
 
 const pages = [
   { path:'/', label:'Home' },
@@ -37,7 +38,7 @@ const content = {
   },
   '/crypto': {
     eyebrow:'CRYPTO', title:'Digital assets are central to InteNegra.', intro:'Crypto is a core part of the InteNegra product vision: wallets, asset visibility, buying and selling, and on-chain transfers within one coherent experience.',
-    points:[['Crypto wallet','A dedicated view for supported assets, wallet activity and provider-confirmed balances.'],['Buy and sell','A clear conversion journey with quoted rates, fees and execution status from an integrated provider.'],['Deposits and withdrawals','Network-aware deposit and withdrawal flows with address validation, confirmations and transaction tracking.'],['Responsible by design','Supported assets, custody model and availability depend on verified providers and applicable compliance requirements.']],
+    points:[['Crypto wallet','Connect MetaMask or Trust Wallet to view your public wallet address, network and on-chain balance.'],['Buy and sell','Buy, sell and swap using the wallet-native features available in MetaMask or Trust Wallet. InteNegra does not operate an exchange.'],['Deposits and withdrawals','Receive to your own connected wallet address and send only after reviewing and approving the transaction in your wallet.'],['Responsible by design','InteNegra never holds recovery phrases or private keys. Wallet support is limited to MetaMask and Trust Wallet.']],
     icon:Globe2,
     featured:true
   },
@@ -89,7 +90,7 @@ function Home(){
       ['/crypto','Crypto','Wallets, markets and on-chain movement.','05',Globe2],
       ['/security','Security','Protection at every layer.','06',ShieldCheck]
     ].map(([href,title,copy,n,Icon])=><a className={href==='/crypto'?'in-product-card crypto-card':'in-product-card'} href={href} key={href}><span>{n} / INTENEGRA</span><Icon size={23}/><h3>{title}</h3><p>{copy}</p><b>Explore <ArrowUpRight size={15}/></b></a>)}</section>
-    <section className="in-crypto-banner"><div><span className="in-eyebrow">A CORE PART OF THE PLATFORM</span><h2>Crypto is not an add-on.<br/><em>It is part of the architecture.</em></h2><p>Dedicated wallet, buy and sell, deposit, withdrawal and transfer experiences—built around verified providers and transparent transaction states.</p><a className="in-button" href="/crypto">Discover InteNegra Crypto <ArrowUpRight size={17}/></a></div><div className="in-crypto-symbol">₿<span>Ξ</span></div></section>
+    <section className="in-crypto-banner"><div><span className="in-eyebrow">A CORE PART OF THE PLATFORM</span><h2>Crypto is not an add-on.<br/><em>It is part of the architecture.</em></h2><p>Connect MetaMask or Trust Wallet. Your keys remain yours; InteNegra reads public wallet information and lets you approve transactions inside your wallet.</p><a className="in-button" href="/crypto">Discover InteNegra Crypto <ArrowUpRight size={17}/></a></div><div className="in-crypto-symbol">₿<span>Ξ</span></div></section>
   </>
 }
 
@@ -98,7 +99,7 @@ function DetailPage({page}){
   return <section className={page.featured?'in-detail in-detail-featured':'in-detail'}>
     <div className="in-detail-top"><span className="in-eyebrow">{page.eyebrow}</span><span>INTENEGRA / {page.eyebrow.split(' ')[0]}</span></div>
     <div className="in-detail-layout"><div><div className="in-detail-icon"><Icon size={26}/></div><h1>{page.title}</h1><p className="in-detail-intro">{page.intro}</p><a className="in-button" href="/app">Enter client access <ArrowUpRight size={17}/></a></div><div className="in-detail-points">{page.points.map(([title,copy],i)=><article key={title}><span>0{i+1}</span><div><h2>{title}</h2><p>{copy}</p></div></article>)}</div></div>
-    {page.featured&&<div className="in-crypto-status"><ShieldCheck size={17}/><p>Provider integration and service availability are being verified. No wallet address, asset balance, quote or transfer is represented as live until connected and tested.</p></div>}
+    {page.featured&&<div className="in-crypto-wallet-area"><WalletConnect/></div><div className="in-crypto-status"><ShieldCheck size={17}/><p>MetaMask and Trust Wallet are the only supported wallet apps. Wallet connection reads public blockchain data; signing and transaction approval stay inside your chosen wallet. No custody, exchange or fiat on/off-ramp is provided by InteNegra.</p></div>}
   </section>
 }
 
