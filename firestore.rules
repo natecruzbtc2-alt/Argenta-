@@ -378,7 +378,15 @@ service cloud.firestore {
           )
         )
       ) || (
-        isApprovedLedgerCustomer()
+        (
+          (
+            owns(request.resource.data.ownerUid)
+            && accountId == 'eur_' + request.auth.uid
+            && exists(/databases/$(database)/documents/customerProfiles/$(request.auth.uid))
+            && get(/databases/$(database)/documents/customerProfiles/$(request.auth.uid)).data.userId == request.auth.uid
+            && request.resource.data.currency == 'EUR'
+          ) || isApprovedLedgerCustomer()
+        )
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'currency', 'accountName', 'status', 'accountType',
           'balanceMinor', 'availableBalanceMinor', 'createdAt'
