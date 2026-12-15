@@ -37,7 +37,8 @@ async function seed() {
     for (const [id, ownerUid, balanceMinor] of [
       ['alice-source', 'alice', 5000],
       ['alice-destination', 'alice', 1000],
-      ['bob-account', 'bob', 5000]
+      ['bob-account', 'bob', 5000],
+      ['alice-gbp', 'alice', 2500]
     ]) {
       await setDoc(doc(db, 'ledgerAccounts', id), {
         ownerUid, currency: 'EUR', accountName: id, status: 'active',
@@ -52,11 +53,11 @@ function customer(uid = 'alice') {
   return testEnv.authenticatedContext(uid, { email_verified: true }).firestore();
 }
 
-async function postTransfer(db, amountMinor = 500, sourceAccountId = 'alice-source', destinationAccountId = 'alice-destination') {
+async function postTransfer(db, amountMinor = 500, sourceAccountId = 'alice-source', destinationAccountId = 'alice-destination', retryKey) {
   const journalId = 'journal-' + Math.random().toString(36).slice(2, 12);
   const debitEntryId = journalId + '-debit';
   const creditEntryId = journalId + '-credit';
-  const idempotencyKey = 'retry-key-' + journalId;
+  const idempotencyKey = retryKey || 'retry-key-' + journalId;
   const sourceRef = doc(db, 'ledgerAccounts', sourceAccountId);
   const destinationRef = doc(db, 'ledgerAccounts', destinationAccountId);
   const journalRef = doc(db, 'ledgerJournals', journalId);
@@ -148,4 +149,41 @@ test('customer cannot directly overwrite an immutable journal', async () => {
   await assertFails(setDoc(doc(customer(), 'ledgerJournals/seeded-journal'), {
     ownerUid: 'alice', status: 'tampered'
   }));
+});
+
+test('same idempotency key cannot post a second journal', async () => {
+  await seed();
+  const db = customer();
+  const retryKey = 'replay-protection-key-001';
+  await assertSucceeds(postTransfer(db, 500, 'alice-source', 'alice-destination', retryKey));
+  await assertFails(postTransfer(db, 500, 'alice-source', 'alice-destination', retryKey));
+});
+
+test('transfer between different currencies is rejected', async () => {
+  await seed();
+  await assertFails(postTransfer(customer(), 500, 'alice-source', 'alice-gbp'));
+});
+
+test('unapproved customer cannot create a ledger account', async () => {
+  await seed();
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'customerProfiles/alice'), { onboardingStatus: 'submitted' });
+  });
+  await assertFails(setDoc(doc(customer(), 'ledgerAccounts/unapproved-account'), {
+    ownerUid: 'alice', currency: 'EUR', accountName: 'Not approved',
+    status: 'active', accountType: 'customer_current',
+    balanceMinor: 0, availableBalanceMinor: 0, createdAt: serverTimestamp()
+  }));
+});
+
+test('customer cannot directly change a ledger balance', async () => {
+  await seed();
+  await assertFails((async () => {
+    const db = customer();
+    const source = await getDoc(doc(db, 'ledgerAccounts/alice-source'));
+    return setDoc(doc(db, 'ledgerAccounts/alice-source'), {
+      ...source.data(), balanceMinor: 1, availableBalanceMinor: 1,
+      lastJournalId: 'fabricated-journal'
+    });
+  })());
 });
