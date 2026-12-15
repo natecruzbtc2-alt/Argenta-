@@ -346,6 +346,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['balanceMinor', 'availableBalanceMinor', 'updatedAt', 'lastJournalId'])
         && request.resource.data.lastJournalId is string
+        && !exists(ledgerJournalPath(request.resource.data.lastJournalId))
         && existsAfter(ledgerJournalPath(request.resource.data.lastJournalId))
         && getAfter(ledgerJournalPath(request.resource.data.lastJournalId)).data.ownerUid == request.auth.uid
         && (
