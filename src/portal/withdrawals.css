@@ -24,3 +24,17 @@
 .withdrawal-admin-state{display:grid;justify-items:start;gap:7px}.withdrawal-admin-state small{display:flex;align-items:center;gap:5px;color:#849086;font-size:9px}
 .withdrawal-admin-actions{display:flex;gap:7px}.withdrawal-admin-actions button{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #d7e5d9;background:#f2f8f3;color:#316a43;font-size:9px;font-weight:700}.withdrawal-admin-actions button.reject{border-color:#ecd9d6;background:#fff8f7;color:#9b5148}.withdrawal-admin-actions button:disabled{opacity:.5}
 @media(max-width:650px){.withdrawal-panel,.withdrawal-admin{padding:16px}.withdrawal-form{grid-template-columns:1fr 100px}.withdrawal-history article{align-items:flex-start}.withdrawal-admin-row{align-items:flex-start}.withdrawal-admin-actions{width:100%}.withdrawal-admin-actions button{flex:1;justify-content:center}}
+
+.withdrawal-panel,.withdrawal-admin{border-radius:15px;box-shadow:0 12px 32px #173b250a}
+.withdrawal-form input,.withdrawal-form select{min-height:46px;border-radius:8px;transition:border-color .18s ease,box-shadow .18s ease}
+.withdrawal-form input:focus,.withdrawal-form select:focus{border-color:#78a887;box-shadow:0 0 0 3px #145b3b12;outline:0}
+.withdrawal-form button,.withdrawal-admin-head button,.withdrawal-admin-actions button{border-radius:8px;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.withdrawal-form button:hover:not(:disabled){background:#104c33;transform:translateY(-1px)}
+.withdrawal-admin-head button:hover{background:#f5f9f5;border-color:#cdddcf}
+.withdrawal-admin-actions button:hover:not(:disabled){transform:translateY(-1px)}
+.withdrawal-history article{transition:background .18s ease}
+.withdrawal-history article:hover{background:#fbfdfb}
+@media(max-width:650px){
+  .withdrawal-panel,.withdrawal-admin{border-radius:12px}
+  .withdrawal-heading h2,.withdrawal-admin-head h2{font-size:20px}
+}

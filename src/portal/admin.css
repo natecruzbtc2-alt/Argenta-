@@ -36,7 +36,6 @@
 @media(max-width:900px){.admin-app{grid-template-columns:215px minmax(0,1fr)}.admin-content{padding:26px 20px}}
 @media(max-width:650px){.admin-side{background:#123323;padding:16px}.admin-side nav{gap:5px}.admin-side nav button{border-radius:8px}.admin-content{padding:18px 13px}.admin-content>header h1{font-size:23px}.admin-box{padding:17px}.admin-hero{padding:23px}.admin-kpis article{border-radius:10px}}
 
-
 /* Operations console responsive and accessibility polish */
 .admin-app :is(a,button,input,select):focus-visible{outline:3px solid #82b992;outline-offset:3px}
 .admin-app button:disabled{cursor:not-allowed;opacity:.6}
@@ -58,7 +57,6 @@
  .admin-content>footer{line-height:1.7}
 }
 @media(prefers-reduced-motion:reduce){.admin-app *, .admin-app *::before,.admin-app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
 
 /* InteNegra operations workspace */
 .admin-app{--admin-ink:#172b22;--admin-green:#155b43;--admin-muted:#78877d;background:#f4f7f4;color:var(--admin-ink);font-family:'DM Sans',sans-serif}
@@ -89,7 +87,6 @@
 .admin-app button{transition:transform .16s,background .16s}
 .admin-app button:not(:disabled):hover{transform:translateY(-1px)}
 @media(max-width:650px){.admin-side{padding:16px}.admin-content{padding:20px 13px}.admin-content>header h1{font-size:24px}.admin-hero{padding:24px}.admin-box{padding:17px}.admin-kpis{gap:9px}}
-
 
 /* InteNegra operations: matched editorial visual language */
 .admin-app{background:#eceee5;color:#18291e;grid-template-columns:270px minmax(0,1fr);font-family:'DM Sans',sans-serif}
@@ -142,3 +139,27 @@
 @media(max-width:900px){.admin-app{grid-template-columns:220px minmax(0,1fr)}.admin-content{padding:26px 18px}}
 @media(max-width:650px){.admin-side{background:#10291c;padding:15px}.admin-side nav button{flex:0 0 auto}.admin-content{padding:18px 12px}.admin-content>header h1{font-size:25px}.admin-hero{min-height:170px;padding:23px}.admin-hero h2{font-size:24px}.admin-box{padding:17px}.admin-kpis article{min-height:105px;padding:14px}}
 @media(prefers-reduced-motion:reduce){.admin-app *,.admin-app *:before,.admin-app *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.admin-side{box-shadow:8px 0 30px #10291e0b}
+.admin-content{margin:0 auto}
+.admin-who{overflow-wrap:anywhere}
+.admin-side nav button{transition:background .18s ease,color .18s ease,transform .18s ease}
+.admin-side nav button:hover{transform:translateX(2px)}
+.admin-box,.admin-kpis article{transition:box-shadow .2s ease,border-color .2s ease}
+.admin-box:focus-within{border-color:#cdddcf;box-shadow:0 12px 32px #173b2510}
+.admin-application button,.admin-card-actions button,.refresh,.admin-issue button,.withdrawal-admin-actions button{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.admin-application button:hover:not(:disabled),.admin-card-actions button:hover:not(:disabled),.refresh:hover,.withdrawal-admin-actions button:hover:not(:disabled){transform:translateY(-1px);border-color:#c5d9c8;background:#f1f7f2}
+.admin-issue button:hover:not(:disabled){background:#104c33;transform:translateY(-1px)}
+.admin-application em,.admin-line em{white-space:nowrap}
+.admin-message{border-radius:9px}
+.admin-warning{border:1px solid #f1e4c9;border-radius:8px}
+.admin-card-face{position:relative;overflow:hidden}
+.admin-card-face:after{content:'';position:absolute;width:220px;height:220px;right:-110px;top:-130px;border:1px solid #ffffff26;border-radius:50%;box-shadow:0 0 0 22px #ffffff08,0 0 0 44px #ffffff08;pointer-events:none}
+.admin-scroll th{position:sticky;top:0}
+.admin-scroll td{overflow-wrap:anywhere}
+@media(max-width:650px){
+  .admin-side{box-shadow:0 8px 24px #10291e12}
+  .admin-side nav button:hover{transform:none}
+  .admin-content>header{position:relative}
+  .admin-scroll{max-width:100%}
+}
