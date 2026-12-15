@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {addDoc,collection,doc,getDocs,limit,query,runTransaction,serverTimestamp} from 'firebase/firestore';
+import {addDoc,collection,doc,getDoc,getDocs,limit,query,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {db} from '../lib/firebase';
 import {Plus,RefreshCw,ArrowUpRight,CheckCircle2,Info} from 'lucide-react';
 import './admin.css';
@@ -21,7 +21,47 @@ export default function AdminDeposits({customers=[],user}){
  const selectedAccounts=useMemo(()=>accounts.filter(a=>a.ownerUid===customer&&a.accountType==='customer_current'),[accounts,customer]);
  const selectedAccount=accounts.find(a=>a.id===accountId);
 
+ async function migrateLegacyTestAccounts(){
+  const legacy=await getDocs(query(collection(db,'bankAccounts'),limit(300)));
+  for(const oldDoc of legacy.docs){
+   const old=oldDoc.data();
+   if(old.ledgerMode!=='simulated'||old.isRealFunds!==false||old.status!=='active'||!old.ownerUid)continue;
+   if(!['EUR','GBP','USD'].includes(old.currency))continue;
+   const accountRef=doc(db,'ledgerAccounts','legacy_'+oldDoc.id);
+   const amount=Number(old.balanceMinor||0);
+   if(!Number.isSafeInteger(amount)||amount<0)continue;
+   const adjustmentRef=amount>0?doc(collection(db,'adminLedgerAdjustments')):null;
+   const auditRef=doc(collection(db,'adminAuditLog'));
+   await runTransaction(db,async tx=>{
+    const existing=await tx.get(accountRef);
+    if(existing.exists())return;
+    const accountData={
+     ownerUid:old.ownerUid,currency:old.currency,accountName:'Legacy test account',
+     accountReference:old.accountReference||('LEGACY-'+oldDoc.id.slice(0,12).toUpperCase()),
+     status:'active',accountType:'customer_current',balanceMinor:amount,
+     availableBalanceMinor:amount,createdAt:serverTimestamp(),createdByAdmin:user.uid,
+     legacyBankAccountId:oldDoc.id
+    };
+    if(adjustmentRef)accountData.lastAdminAdjustmentId=adjustmentRef.id;
+    tx.set(accountRef,accountData);
+    if(adjustmentRef)tx.set(adjustmentRef,{
+     adjustmentId:adjustmentRef.id,accountId:accountRef.id,ownerUid:old.ownerUid,
+     currency:old.currency,amountMinor:amount,balanceBeforeMinor:0,balanceAfterMinor:amount,
+     description:'Migrated existing internal test-ledger balance',
+     type:'legacy_test_balance_migration',isRealFunds:false,actorUid:user.uid,
+     actorEmail:user.email||'',createdAt:serverTimestamp()
+    });
+    tx.set(auditRef,{
+     actorUid:user.uid,actorEmail:user.email||'',action:'legacy_test_account_migrated',
+     details:{legacyBankAccountId:oldDoc.id,ledgerAccountId:accountRef.id,ownerUid:old.ownerUid,balanceMinor:amount,currency:old.currency,isRealFunds:false},
+     createdAt:serverTimestamp()
+    });
+   });
+  }
+ }
+
  async function refresh(){
+  await migrateLegacyTestAccounts();
   const [a,l]=await Promise.all([
    getDocs(query(collection(db,'ledgerAccounts'),limit(300))),
    getDocs(query(collection(db,'adminLedgerAdjustments'),limit(300)))
