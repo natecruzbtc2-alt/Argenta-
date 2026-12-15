@@ -230,3 +230,33 @@ test('customer cannot directly change a ledger balance', async () => {
     });
   })());
 });
+
+test('customer cannot approve their own onboarding profile', async () => {
+  await seed();
+  await assertFails(setDoc(doc(customer(), 'customerProfiles/alice'), {
+    onboardingStatus: 'approved'
+  }, { merge: true }));
+});
+
+test('customer cannot grant themselves administrator access', async () => {
+  await seed();
+  await assertFails(setDoc(doc(customer(), 'adminUsers/alice'), {
+    enabled: true
+  }));
+});
+
+test('customer cannot create a bank account or opening balance', async () => {
+  await seed();
+  await assertFails(setDoc(doc(customer(), 'bankAccounts/fabricated-bank-account'), {
+    ownerUid: 'alice',
+    currency: 'EUR',
+    accountReference: 'TEST-001',
+    accountType: 'demo_balance',
+    status: 'active',
+    balanceMinor: 0,
+    ledgerMode: 'simulated',
+    isRealFunds: false,
+    createdBy: 'alice',
+    createdAt: serverTimestamp()
+  }));
+});

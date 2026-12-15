@@ -8,6 +8,8 @@ import './self-custody-wallets.css';
 const ETH_USDT = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
 const TRON_USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 const ETH_RPC = 'https://ethereum-rpc.publicnode.com';
+// Keep ownership verification disabled until its trusted Firebase Functions backend is deployed.
+const WALLET_VERIFICATION_ENABLED = import.meta.env.VITE_WALLET_VERIFICATION_ENABLED === 'true';
 
 function formatUsdt(raw) {
   const value = BigInt(raw || '0');
@@ -96,6 +98,10 @@ export default function SelfCustodyWallets() {
   }
 
   async function verifyWallet(chain) {
+    if (!WALLET_VERIFICATION_ENABLED) {
+      setError('Wallet ownership verification is unavailable because its trusted verification service is not deployed. Connecting a wallet or reading a public balance does not verify ownership.');
+      return;
+    }
     const wallet = chain === 'ethereum' ? eth : tron;
     if (!wallet || !walletFunctions) { setError('Wallet verification is not configured.'); return; }
     setBusy(`verify-${chain}`); setError(''); setNotice('');
@@ -135,9 +141,10 @@ export default function SelfCustodyWallets() {
     <section className="dashboard-section scw-section" id="crypto-wallets">
       <div className="section-heading">
         <div><small className="eyebrow">SELF-CUSTODY · USDT</small><h2>Crypto wallets</h2></div>
-        <span>Wallet ownership checks</span>
+        <span>{WALLET_VERIFICATION_ENABLED ? 'Wallet ownership checks' : 'Read-only connection · verification pending'}</span>
       </div>
-      <p className="scw-intro">Connect your wallet, then verify that you control its address by signing a one-time message. Your keys and funds stay in your wallet. Signing is free and does not send a transaction.</p>
+      <p className="scw-intro">Connect a self-custody wallet to read its public USDT balance. Your keys and funds stay in your wallet. A public balance read does not verify wallet ownership or move funds.</p>
+      {!WALLET_VERIFICATION_ENABLED && <div className="scw-notice" role="status"><AlertCircle size={16}/><span>Ownership verification is temporarily disabled until the trusted verification backend is deployed. No ownership claim will be recorded from this screen.</span></div>}
       {error && <div className="scw-error" role="alert"><AlertCircle size={16}/>{error}</div>}
       {notice && <div className="scw-success" role="status"><BadgeCheck size={16}/>{notice}</div>}
       <div className="scw-grid">
@@ -146,7 +153,7 @@ export default function SelfCustodyWallets() {
           {eth ? <>
             <div className="scw-balance"><small>Wallet USDT balance</small><strong>{eth.balance} <span>USDT</span></strong></div>
             <code>{eth.address}</code>
-            {verificationStatus('ethereum', eth.address) ? <div className="scw-verified"><BadgeCheck size={15}/> Ownership verified</div> : <button className="scw-verify" disabled={!!busy} onClick={()=>verifyWallet('ethereum')}>{busy === 'verify-ethereum' ? <><LoaderCircle size={15}/> Waiting for verification…</> : <><ShieldCheck size={15}/> Verify wallet ownership</>}</button>}
+            {verificationStatus('ethereum', eth.address) ? <div className="scw-verified"><BadgeCheck size={15}/> Ownership verified</div> : <button className="scw-verify" disabled={!!busy || !WALLET_VERIFICATION_ENABLED} onClick={()=>verifyWallet('ethereum')}>{!WALLET_VERIFICATION_ENABLED ? 'Verification service unavailable' : busy === 'verify-ethereum' ? <><LoaderCircle size={15}/> Waiting for verification…</> : <><ShieldCheck size={15}/> Verify wallet ownership</>}</button>}
             <button className="scw-secondary" onClick={()=>disconnect('eth')}>Disconnect</button>
           </> : <button className="scw-connect" disabled={!!busy} onClick={connectEthereum}>{busy === 'eth' ? 'Connecting…' : <><Wallet size={16}/> Connect Ethereum wallet</>}</button>}
           <a href={`https://etherscan.io/token/${ETH_USDT}`} target="_blank" rel="noreferrer">Official token contract <ExternalLink size={12}/></a>
@@ -156,7 +163,7 @@ export default function SelfCustodyWallets() {
           {tron ? <>
             <div className="scw-balance"><small>Wallet USDT balance</small><strong>{tron.balance} <span>USDT</span></strong></div>
             <code>{tron.address}</code>
-            {verificationStatus('tron', tron.address) ? <div className="scw-verified"><BadgeCheck size={15}/> Ownership verified</div> : <button className="scw-verify" disabled={!!busy} onClick={()=>verifyWallet('tron')}>{busy === 'verify-tron' ? <><LoaderCircle size={15}/> Waiting for verification…</> : <><ShieldCheck size={15}/> Verify wallet ownership</>}</button>}
+            {verificationStatus('tron', tron.address) ? <div className="scw-verified"><BadgeCheck size={15}/> Ownership verified</div> : <button className="scw-verify" disabled={!!busy || !WALLET_VERIFICATION_ENABLED} onClick={()=>verifyWallet('tron')}>{!WALLET_VERIFICATION_ENABLED ? 'Verification service unavailable' : busy === 'verify-tron' ? <><LoaderCircle size={15}/> Waiting for verification…</> : <><ShieldCheck size={15}/> Verify wallet ownership</>}</button>}
             <button className="scw-secondary" onClick={()=>disconnect('tron')}>Disconnect</button>
           </> : <button className="scw-connect" disabled={!!busy} onClick={connectTron}>{busy === 'tron' ? 'Connecting…' : <><Wallet size={16}/> Connect TRON wallet</>}</button>}
           <a href={`https://tronscan.org/#/contract/${TRON_USDT}`} target="_blank" rel="noreferrer">Official token contract <ExternalLink size={12}/></a>
