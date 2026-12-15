@@ -45,7 +45,7 @@ jobs:
           APP_ORIGIN: ${{ vars.APP_ORIGIN }}
         run: |
           APP_ORIGIN="${APP_ORIGIN:-https://integra-58639.web.app}"
-          printf 'APP_ORIGIN=%s\\n' "$APP_ORIGIN" > functions/.env.integra-58639
+          printf 'APP_ORIGIN=%s\n' "$APP_ORIGIN" > functions/.env.integra-58639
       - name: Deploy wallet verification Functions
         run: npx --yes firebase-tools deploy --only functions --project integra-58639
       - name: Deploy Hosting and Firestore security rules
