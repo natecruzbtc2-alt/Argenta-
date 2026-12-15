@@ -262,7 +262,24 @@ service cloud.firestore {
       let sourceAfter = getAfter(sourcePath).data;
       let destinationAfter = getAfter(destinationPath).data;
       let idemAfter = getAfter(ledgerIdempotencyPath(journal.idempotencyKey)).data;
+      let debitEntryAfter = getAfter(/databases/$(database)/documents/ledgerEntries/$(journal.sourceEntryId)).data;
+      let creditEntryAfter = getAfter(/databases/$(database)/documents/ledgerEntries/$(journal.destinationEntryId)).data;
       return signedIn()
+        && journal.keys().hasOnly(['journalId', 'type', 'status', 'ownerUid', 'currency', 'amountMinor', 'reference', 'sourceAccountId', 'destinationAccountId', 'sourceEntryId', 'destinationEntryId', 'idempotencyKey', 'totalDebitsMinor', 'totalCreditsMinor', 'createdAt', 'createdBy', 'schemaVersion'])
+        && journal.journalId == journalId
+        && journal.sourceEntryId is string
+        && journal.destinationEntryId is string
+        && journal.sourceEntryId != journal.destinationEntryId
+        && debitEntryAfter.journalId == journalId
+        && debitEntryAfter.accountId == journal.sourceAccountId
+        && debitEntryAfter.ownerUid == request.auth.uid
+        && debitEntryAfter.side == 'debit'
+        && debitEntryAfter.amountMinor == journal.amountMinor
+        && creditEntryAfter.journalId == journalId
+        && creditEntryAfter.accountId == journal.destinationAccountId
+        && creditEntryAfter.ownerUid == request.auth.uid
+        && creditEntryAfter.side == 'credit'
+        && creditEntryAfter.amountMinor == journal.amountMinor
         && journal.ownerUid == request.auth.uid
         && journal.type == 'internal_transfer'
         && journal.status == 'posted'
@@ -347,7 +364,19 @@ service cloud.firestore {
     }
 
     match /ledgerIdempotency/{key} {
-      allow read, write: if false;
+      allow read: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid', 'journalId', 'sourceAccountId', 'destinationAccountId', 'amountMinor', 'currency', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.journalId is string
+        && existsAfter(ledgerJournalPath(request.resource.data.journalId))
+        && getAfter(ledgerJournalPath(request.resource.data.journalId)).data.ownerUid == request.auth.uid
+        && getAfter(ledgerJournalPath(request.resource.data.journalId)).data.idempotencyKey == key
+        && request.resource.data.sourceAccountId == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.sourceAccountId
+        && request.resource.data.destinationAccountId == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.destinationAccountId
+        && request.resource.data.amountMinor == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.amountMinor
+        && request.resource.data.currency == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.currency;
+      allow update, delete: if false;
     }
 
     match /{document=**} {
