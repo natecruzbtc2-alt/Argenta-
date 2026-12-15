@@ -6,10 +6,15 @@ import { defineString } from 'firebase-functions/params';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { getAddress, isAddress, verifyMessage } from 'ethers';
 import { TronWeb, Trx } from 'tronweb';
+import { createLedgerFunctions } from './ledger.js';
 
 initializeApp();
 const db = getFirestore();
 setGlobalOptions({ region: 'europe-west2', maxInstances: 10 });
+
+const ledgerFunctions = createLedgerFunctions({ db, onCall, HttpsError, Timestamp });
+export const createLedgerAccount = ledgerFunctions.createLedgerAccount;
+export const postInternalTransfer = ledgerFunctions.postInternalTransfer;
 const appOrigin = defineString('APP_ORIGIN', { description: 'Exact public origin of the InteNegra app, e.g. https://app.example.com' });
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 
