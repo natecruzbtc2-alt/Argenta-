@@ -38,7 +38,7 @@ MetaMask and Trust Wallet offer wallet-native purchase and swap functionality in
 - Explicit MetaMask and Trust Wallet choices.
 - Detect the relevant EIP-1193 provider without confusing other injected wallets for approved providers.
 - Handle account changes, chain changes, disconnects, rejected requests and unsupported networks.
-- Support wallet in-app browsers and browser extensions. Add WalletConnect / QR connection only if it is configured solely for the approved MetaMask and Trust Wallet apps and the owner approves the project configuration.
+- Support the approved wallet in-app browsers and browser extensions only. Do not add WalletConnect, QR pairing, third-party relays, wallet aggregators or another wallet connection service.
 - Never request or store a seed phrase, private key or wallet password.
 - Never sign or send a transaction without a direct customer action and wallet confirmation.
 
