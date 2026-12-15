@@ -319,7 +319,18 @@ service cloud.firestore {
 
     match /ledgerAccounts/{accountId} {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow create, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid', 'currency', 'accountName', 'status', 'accountType', 'balanceMinor', 'availableBalanceMinor', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.currency in ['EUR', 'GBP', 'USD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']
+        && request.resource.data.accountName is string
+        && request.resource.data.accountName.size() > 0
+        && request.resource.data.accountName.size() <= 60
+        && request.resource.data.status == 'active'
+        && request.resource.data.accountType == 'customer_current'
+        && request.resource.data.balanceMinor == 0
+        && request.resource.data.availableBalanceMinor == 0;
+      allow delete: if false;
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
