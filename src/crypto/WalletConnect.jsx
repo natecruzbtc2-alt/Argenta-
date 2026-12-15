@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Wallet,LogOut,Copy,ExternalLink,ShieldCheck} from 'lucide-react';
 
 const shorten=(address)=>address?address.slice(0,7)+'…'+address.slice(-5):'';
