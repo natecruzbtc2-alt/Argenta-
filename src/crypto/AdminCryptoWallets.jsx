@@ -11,14 +11,16 @@ const PRESETS=[
 ];
 const stamp=v=>v?.toDate?v.toDate().toLocaleString():'—';
 export default function AdminCryptoWallets({user}){
- const [items,setItems]=useState([]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
+ const [items,setItems]=useState([]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[now,setNow]=useState(Date.now());
  const [asset,setAsset]=useState(PRESETS[0].networkCode),[address,setAddress]=useState(PRESETS[0].address),[label,setLabel]=useState('Initial destination');
  const refresh=async()=>{setError('');try{const snap=await getDocs(collection(db,'cryptoWalletDestinations'));setItems(snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.id.localeCompare(b.id)));}catch(e){setError('Could not load wallet destination records: '+e.message)}};
  useEffect(()=>{refresh()},[]);
+ useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(timer)},[]);
  useEffect(()=>{const current=items.find(x=>x.networkCode===asset);if(current)setAddress(current.address)},[items,asset]);
  const selected=PRESETS.find(x=>x.networkCode===asset);
  const active=useMemo(()=>items.filter(x=>x.status==='active'),[items]);
  const pending=useMemo(()=>items.filter(x=>x.status==='pending_approval'),[items]);
+ const rotationLabel=item=>{const activated=item.activatedAt?.toDate?.();if(!activated)return 'Timer starts after approval';const remaining=activated.getTime()+3*60*60*1000-now;if(remaining<=0)return 'Rotation due — manual replacement and approval required';const hours=Math.floor(remaining/3600000),minutes=Math.floor((remaining%3600000)/60000);return hours+'h '+minutes+'m remaining'};
  const submit=async(e)=>{e.preventDefault();setMessage('');setError('');if(!isValidCryptoDestinationAddress(asset,address.trim())){setError('Address format does not match the selected network. Check the address and network carefully.');return;}setBusy(true);try{
   const destinationRef=doc(db,'cryptoWalletDestinations',selected.networkCode);
   const previous=await getDoc(destinationRef);
@@ -44,7 +46,7 @@ export default function AdminCryptoWallets({user}){
    {pending.length?pending.map(x=><article className="admin-wallet-record" key={x.id}><div><b>{x.asset} · {x.network}</b><small>{x.standard} · Submitted {stamp(x.createdAt)}</small><code>{x.address}</code><small>Submitted by {x.createdByEmail||x.createdBy}</small></div><button disabled={busy||x.createdBy===user.uid} title={x.createdBy===user.uid?'A different administrator must approve':'Approve destination'} onClick={()=>approve(x)}><CheckCircle2 size={15}/>{x.createdBy===user.uid?'Awaiting second admin':'Approve & activate'}</button></article>):<p className="admin-wallet-empty">No destination changes are awaiting approval.</p>}
   </section>
   <section className="admin-box"><div className="admin-wallet-heading"><div><small className="eyebrow">CURRENT DESTINATIONS</small><h3>Approved addresses</h3></div></div>
-   {active.length?active.map(x=><article className="admin-wallet-record" key={x.id}><div><b>{x.asset} · {x.network} <span className="crypto-active-tag">ACTIVE CONFIG</span></b><small>{x.standard} · Activated {stamp(x.activatedAt)}</small><code>{x.address}</code><small>Approved by {x.approvedByEmail||x.approvedBy}</small></div><span className="admin-wallet-no-send">Deposits not monitored</span></article>):<p className="admin-wallet-empty">No destination is active. The three supplied addresses remain unconfigured until submitted and approved.</p>}
+   {active.length?active.map(x=><article className="admin-wallet-record" key={x.id}><div><b>{x.asset} · {x.network} <span className="crypto-active-tag">ACTIVE CONFIG</span></b><small>{x.standard} · Activated {stamp(x.activatedAt)}</small><small className={rotationLabel(x).startsWith('Rotation due')?'admin-rotation-due':''}>3-hour rotation: {rotationLabel(x)}</small><code>{x.address}</code><small>Approved by {x.approvedByEmail||x.approvedBy}</small></div><span className="admin-wallet-no-send">Deposits not monitored</span></article>):<p className="admin-wallet-empty">No destination is active. The three supplied addresses remain unconfigured until submitted and approved.</p>}
   </section>
   <div className="admin-wallet-rotation"><Clock3 size={18}/><div><b>Three-hour rotation controls — draft only</b><p>Each approved destination records a three-hour rotation interval. Automatic scheduling, automatic pause of payouts, expiry enforcement and notifications are not enabled on the Firebase Spark plan. Do not rely on this timer for fund protection.</p></div></div>
   <div className="admin-wallet-warning"><AlertTriangle size={18}/><span>Approval only publishes a public address in the customer interface. It does not activate blockchain detection, confirmations, EUR ledger credits, signing, withdrawals or payouts.</span></div>
