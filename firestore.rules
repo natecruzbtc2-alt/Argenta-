@@ -100,6 +100,20 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /walletLinks/{id} {
+      // Wallet ownership can only be asserted by the trusted verification function.
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /walletChallenges/{id} {
+      allow read, write: if false;
+    }
+
+    match /walletAddressClaims/{id} {
+      allow read, write: if false;
+    }
+
     match /paymentRequests/{id} {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
       allow write: if false;
