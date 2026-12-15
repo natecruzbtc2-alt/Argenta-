@@ -49,8 +49,8 @@ async function seed() {
   });
 }
 
-function customer(uid = 'alice') {
-  return testEnv.authenticatedContext(uid, { email_verified: true }).firestore();
+function customer(uid = 'alice', emailVerified = true) {
+  return testEnv.authenticatedContext(uid, { email_verified: emailVerified }).firestore();
 }
 
 async function postTransfer(db, amountMinor = 500, sourceAccountId = 'alice-source', destinationAccountId = 'alice-destination', retryKey) {
@@ -162,6 +162,49 @@ test('same idempotency key cannot post a second journal', async () => {
 test('transfer between different currencies is rejected', async () => {
   await seed();
   await assertFails(postTransfer(customer(), 500, 'alice-source', 'alice-gbp'));
+});
+
+test('unverified customer cannot create a ledger account', async () => {
+  await seed();
+  const db = customer('alice', false);
+  await assertFails(setDoc(doc(db, 'ledgerAccounts/unverified-account'), {
+    ownerUid: 'alice', currency: 'EUR', accountName: 'Unverified',
+    status: 'active', accountType: 'customer_current',
+    balanceMinor: 0, availableBalanceMinor: 0, createdAt: serverTimestamp()
+  }));
+});
+
+test('inactive account cannot participate in a transfer', async () => {
+  await seed();
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'ledgerAccounts/alice-source'), {
+      ownerUid: 'alice', currency: 'EUR', accountName: 'alice-source',
+      status: 'inactive', accountType: 'customer_current',
+      balanceMinor: 5000, availableBalanceMinor: 5000
+    });
+  });
+  await assertFails(postTransfer(customer()));
+});
+
+test('customer cannot create a ledger entry without its matching journal', async () => {
+  await seed();
+  await assertFails(setDoc(doc(customer(), 'ledgerEntries/forged-entry-001'), {
+    journalId: 'missing-journal', accountId: 'alice-source', ownerUid: 'alice',
+    currency: 'EUR', side: 'debit', amountMinor: 500, createdAt: serverTimestamp()
+  }));
+});
+
+test('concurrent transfers cannot overdraw the same source account', async () => {
+  await seed();
+  const db = customer();
+  const outcomes = await Promise.allSettled([
+    postTransfer(db, 4000),
+    postTransfer(db, 4000)
+  ]);
+  assert.equal(outcomes.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(outcomes.filter(result => result.status === 'rejected').length, 1);
+  const source = await getDoc(doc(db, 'ledgerAccounts/alice-source'));
+  assert.equal(source.data().balanceMinor, 1000);
 });
 
 test('unapproved customer cannot create a ledger account', async () => {
