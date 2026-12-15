@@ -23,6 +23,17 @@ function toHexMessage(message) {
   return '0x' + Array.from(new TextEncoder().encode(message), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+function getWalletConnectionError(error, walletName) {
+  const message = String(error?.message || '');
+  if (error?.code === -32002 || /already pending|request.*pending/i.test(message)) {
+    return `A ${walletName} connection request is already open. Open your wallet and approve or reject that request. Once it closes, you can press Connect again. There is no retry limit.`;
+  }
+  if (error?.code === 4001 || /user rejected|user denied/i.test(message)) {
+    return `You cancelled the ${walletName} connection. You can try again whenever you are ready; there is no retry limit.`;
+  }
+  return message || `${walletName} connection failed. You can try again.`;
+}
+
 function findWalletProvider(walletType) {
   const injected = window.ethereum;
   const providers = Array.isArray(injected?.providers)
@@ -103,7 +114,7 @@ export default function SelfCustodyWallets() {
       const balance = await readEthereum(address);
       setWallet({ type: walletType, name: walletName, address, balance, provider });
     } catch (e) {
-      setError(e.message || `${walletName} connection failed.`);
+      setError(getWalletConnectionError(e, walletName));
     } finally {
       setBusy('');
     }
