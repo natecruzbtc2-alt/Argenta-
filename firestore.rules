@@ -369,6 +369,12 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.type == 'legacy_test_balance_migration'
             && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.balanceBeforeMinor == 0
             && getAfter(/databases/$(database)/documents/adminLedgerAdjustments/$(request.resource.data.lastAdminAdjustmentId)).data.balanceAfterMinor == request.resource.data.balanceMinor
+            && exists(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId))
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.ownerUid == request.resource.data.ownerUid
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.currency == request.resource.data.currency
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.balanceMinor == request.resource.data.balanceMinor
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.ledgerMode == 'simulated'
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.isRealFunds == false
           )
         )
       ) || (
@@ -431,7 +437,7 @@ service cloud.firestore {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly([
-          'adjustmentId', 'accountId', 'ownerUid', 'currency', 'amountMinor',
+          'adjustmentId', 'accountId', 'ownerUid', 'legacyBankAccountId', 'currency', 'amountMinor',
           'balanceBeforeMinor', 'balanceAfterMinor', 'description', 'type',
           'isRealFunds', 'actorUid', 'actorEmail', 'createdAt'
         ])
@@ -461,6 +467,13 @@ service cloud.firestore {
           ) || (
             request.resource.data.type == 'legacy_test_balance_migration'
             && request.resource.data.balanceBeforeMinor == 0
+            && request.resource.data.legacyBankAccountId is string
+            && exists(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId))
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.ownerUid == request.resource.data.ownerUid
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.currency == request.resource.data.currency
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.balanceMinor == request.resource.data.amountMinor
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.ledgerMode == 'simulated'
+            && get(/databases/$(database)/documents/bankAccounts/$(request.resource.data.legacyBankAccountId)).data.isRealFunds == false
             && !exists(/databases/$(database)/documents/ledgerAccounts/$(request.resource.data.accountId))
           )
         )
