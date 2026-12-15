@@ -55,7 +55,7 @@ export default function LedgerTransfers() {
       const selected = accounts.find(item => item.id === sourceId);
       if (!selected) throw new Error('Choose a source account.');
       const normalized = amount.trim();
-      if (!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)) throw new Error('Enter an amount with up to two decimal places.');
+      if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) throw new Error('Enter an amount with up to two decimal places.');
       const amountMinor = Math.round(Number(normalized) * 100);
       if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error('Enter a valid amount.');
       const retryKey = transferKey || crypto.randomUUID().replaceAll('-', '');
