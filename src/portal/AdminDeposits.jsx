@@ -54,7 +54,6 @@ export default function AdminDeposits({customers=[],user}){
  return <div className="admin-deposits">
   <div className="admin-box">
    <div className="box-head"><div><h3>Customer account funding</h3><p>Create an internal test account or record a test-ledger adjustment.</p></div><button className="refresh" onClick={()=>refresh()}><RefreshCw size={14}/> Refresh</button></div>
-   <div className="admin-warning"><AlertTriangle size={14}/> INTERNAL TEST LEDGER ONLY — adjustments change displayed test figures. They are not cash, bank deposits, payments or customer funds.</div>
    <form className="admin-issue" onSubmit={createAccount}>
     <label>Customer<select required value={customer} onChange={e=>{setCustomer(e.target.value);setAccountId('')}}><option value="">Select customer…</option>{customers.map(c=><option key={c.id} value={c.id}>{c.legalName||c.preferredName||c.email||c.id} — {c.email||c.id}</option>)}</select></label>
     <label>New account currency<select value={currency} onChange={e=>setCurrency(e.target.value)}><option>EUR</option><option>GBP</option><option>USD</option></select></label>
