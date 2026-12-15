@@ -34,14 +34,14 @@ async function seed() {
     const db = context.firestore();
     await setDoc(doc(db, 'customerProfiles/alice'), { onboardingStatus: 'approved' });
     await setDoc(doc(db, 'customerProfiles/bob'), { onboardingStatus: 'approved' });
-    for (const [id, ownerUid, balanceMinor] of [
-      ['alice-source', 'alice', 5000],
-      ['alice-destination', 'alice', 1000],
-      ['bob-account', 'bob', 5000],
-      ['alice-gbp', 'alice', 2500]
+    for (const [id, ownerUid, balanceMinor, currency] of [
+      ['alice-source', 'alice', 5000, 'EUR'],
+      ['alice-destination', 'alice', 1000, 'EUR'],
+      ['bob-account', 'bob', 5000, 'EUR'],
+      ['alice-gbp', 'alice', 2500, 'GBP']
     ]) {
       await setDoc(doc(db, 'ledgerAccounts', id), {
-        ownerUid, currency: 'EUR', accountName: id, status: 'active',
+        ownerUid, currency, accountName: id, status: 'active',
         accountType: 'customer_current', balanceMinor,
         availableBalanceMinor: balanceMinor
       });
