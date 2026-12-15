@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
-import { ArrowDownLeft, ArrowUpRight, History, RefreshCw } from 'lucide-react';
+import { ArrowLeftRight, History, RefreshCw } from 'lucide-react';
 import { auth, db } from '../lib/firebase';
 
 const money = (minor, currency) => new Intl.NumberFormat('en-GB', {
@@ -66,17 +66,14 @@ export default function LedgerHistory() {
       {loading ? <div className="empty-state"><History size={22}/><b>Loading transaction history</b></div>
         : error ? <div className="empty-state" role="alert"><b>History unavailable</b><p>{error}</p></div>
         : journals.length ? journals.map(journal => {
-          const outgoing = accounts.some(account => account.id === journal.sourceAccountId);
-          const accountId = outgoing ? journal.sourceAccountId : journal.destinationAccountId;
-          const otherId = outgoing ? journal.destinationAccountId : journal.sourceAccountId;
           return <div className="data-row" key={journal.id}>
-            <span className="data-icon">{outgoing ? <ArrowUpRight size={17}/> : <ArrowDownLeft size={17}/>}</span>
+            <span className="data-icon"><ArrowLeftRight size={17}/></span>
             <div className="data-main">
-              <b>{outgoing ? 'Transfer sent' : 'Transfer received'}</b>
-              <small>{accountNames.get(accountId) || 'Your account'} · {dateLabel(journal.createdAt)}</small>
-              <small>Counterparty: {accountNames.get(otherId) || 'Your other account'} · Ref: {journal.reference || '—'}</small>
+              <b>Internal transfer</b>
+              <small>From: {accountNames.get(journal.sourceAccountId) || 'Your account'} → To: {accountNames.get(journal.destinationAccountId) || 'Your account'}</small>
+              <small>{dateLabel(journal.createdAt)} · Ref: {journal.reference || '—'}</small>
             </div>
-            <span className="data-meta">{outgoing ? '−' : '+'}{money(journal.amountMinor, journal.currency)}</span>
+            <span className="data-meta">{money(journal.amountMinor, journal.currency)}</span>
             <span className="status-tag">{journal.status || 'Recorded'}</span>
           </div>;
         }) : <div className="empty-state"><History size={22}/><b>No internal transfers yet</b><p>Completed internal ledger transfers will appear here.</p></div>}
