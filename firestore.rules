@@ -240,7 +240,18 @@ service cloud.firestore {
           'lastApprovedAt', 'approvedByUid', 'approvedByEmail', 'updatedAt'
         ])
         && request.resource.data.currentAddress is string
-        && request.resource.data.currentAddress.matches('^0x[a-fA-F0-9]{40}
+        && request.resource.data.currentAddress.matches('^0x[a-fA-F0-9]{40}$')
+        && request.resource.data.network == 'Ethereum Mainnet'
+        && request.resource.data.chainId == 1
+        && request.resource.data.status == 'active'
+        && request.resource.data.lastApprovedAt is timestamp
+        && request.resource.data.approvedByUid == request.auth.uid
+        && request.resource.data.approvedByEmail is string
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    match /adminAuditLog/{id} {
       allow create: if isAdmin()
         && request.resource.data.actorUid == request.auth.uid
         && request.resource.data.keys().hasOnly([
