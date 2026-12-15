@@ -44,12 +44,15 @@ async function customerEmail(uid, env) {
   return user.email;
 }
 async function sendApprovalEmail(env, recipient, request, id) {
+  const sender = String(env.INTENEGRA_FROM_EMAIL || "").trim();
+  const supportEmail = String(env.INTENEGRA_SUPPORT_EMAIL || "").trim();
+  if (!sender || !supportEmail) throw new Error("InteNegra sender and support email configuration is required before approval notifications can be sent.");
   const amount = (Number(request.amountMinor) / 100).toFixed(2);
   const currency = String(request.currency || "EUR");
   const destination = String(request.destinationLabel || "Your saved withdrawal destination");
-  const subject = "Your Argenta withdrawal request has been approved";
-  const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251f"><div style="background:#123d2b;padding:28px;color:white;font-size:22px;font-weight:bold">ARGENTA</div><div style="padding:30px 24px"><p style="color:#26734d;font-weight:bold;letter-spacing:1px">APPROVAL CONFIRMATION</p><h1 style="font-size:25px">Your withdrawal request is approved.</h1><p>Your withdrawal request has been approved by the Argenta operations team. This message confirms approval only; it does not mean funds have been transferred or received.</p><div style="background:#f4f7f4;padding:18px;border-radius:8px"><p><b>Amount:</b> ${amount} ${currency}</p><p><b>Destination:</b> ${destination.replace(/[<>]/g,"")}</p><p><b>Reference:</b> ${id}</p><p><b>Approved:</b> ${new Date().toUTCString()}</p></div><p style="font-size:12px;color:#77847b">If you did not request this withdrawal, contact support@vaultx-crypto.com.</p></div></div>`;
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Argenta <support@vaultx-crypto.com>", to: [recipient], subject, html }) });
+  const subject = "Your InteNegra withdrawal request has been approved";
+  const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251f"><div style="background:#123d2b;padding:28px;color:white;font-size:22px;font-weight:bold">INTENEGRA</div><div style="padding:30px 24px"><p style="color:#26734d;font-weight:bold;letter-spacing:1px">APPROVAL CONFIRMATION</p><h1 style="font-size:25px">Your withdrawal request is approved.</h1><p>Your withdrawal request has been approved by the InteNegra operations team. This message confirms approval only; it does not mean funds have been transferred or received.</p><div style="background:#f4f7f4;padding:18px;border-radius:8px"><p><b>Amount:</b> ${amount} ${currency}</p><p><b>Destination:</b> ${destination.replace(/[<>]/g,"")}</p><p><b>Reference:</b> ${id}</p><p><b>Approved:</b> ${new Date().toUTCString()}</p></div><p style="font-size:12px;color:#77847b">If you did not request this withdrawal, contact ${supportEmail.replace(/[<>]/g, "")}.</p></div></div>`;
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: sender, to: [recipient], subject, html }) });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.message || "Resend could not send the approval email.");
   return data.id || "";
