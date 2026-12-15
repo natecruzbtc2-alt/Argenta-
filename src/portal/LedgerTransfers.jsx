@@ -17,6 +17,7 @@ export default function LedgerTransfers() {
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
+  const [transferKey, setTransferKey] = useState('');
   const [message, setMessage] = useState('');
 
   async function refresh() {
@@ -57,15 +58,19 @@ export default function LedgerTransfers() {
       if (!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)) throw new Error('Enter an amount with up to two decimal places.');
       const amountMinor = Math.round(Number(normalized) * 100);
       if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error('Enter a valid amount.');
+      const retryKey = transferKey || crypto.randomUUID().replaceAll('-', '');
+      if (!transferKey) setTransferKey(retryKey);
       const result = await postCustomerInternalTransfer({
         sourceAccountId: sourceId,
         destinationAccountId: destinationId,
         amountMinor,
         currency: selected.currency,
-        reference
+        reference,
+        idempotencyKey: retryKey
       });
       setAmount('');
       setReference('');
+      setTransferKey('');
       await refresh();
       setMessage(result.duplicate ? 'This transfer was already recorded; no duplicate was posted.' : 'Internal ledger transfer posted successfully.');
     } catch (error) {
