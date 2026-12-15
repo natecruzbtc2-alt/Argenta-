@@ -1,32 +1,49 @@
-# InteNegra / Argenta — platform build status
+# InteNegra platform implementation status
 
-## Firebase integration committed
+Updated: 15 December 2026.
 
-- Firebase project selected: `integra-58639`.
-- Replaced the customer portal's Supabase authentication and data calls with Firebase Authentication and Cloud Firestore.
-- Added Google popup sign-in with `GoogleAuthProvider`, account selection prompt, and first-login customer profile creation.
-- The supplied Firebase config contains a `web` app ID (`1:...:web:...`), which confirms the Firebase web app is already registered in project `integra-58639`; no duplicate web app was created.
-- Added Firebase web SDK initialisation and environment variable documentation.
-- Added restrictive Firestore rules: customers can read their own profile, create their own onboarding application, and read only records explicitly assigned to their UID. Customers cannot create bank accounts, write payment records, alter ledger data or issue cards.
-- Added Firebase Hosting configuration and project alias.
-- Changed Vite output to the root path for Firebase Hosting.
-- Updated GitHub Actions to build/test and deploy Firebase Hosting plus Firestore rules.
-- The public Firebase web configuration is supplied to the build workflow. It is not an admin credential.
+## Current branch
 
-## One-time Firebase setup still required
+The multi-page rebuild is isolated on `feature/intenegra-multipage-rebuild`. Production `main` is not being modified by this rebuild.
 
-1. In Firebase Console for `integra-58639`, enable **Authentication → Sign-in method → Google** (choose a support email) and **Email/Password** if retaining password login.
-2. Under **Authentication → Settings → Authorized domains**, add the final app hostname (and `localhost` for local development).
-3. Create the **Cloud Firestore** database in the required region. Do not choose test mode; the repository's restrictive rules are intended to be deployed.
-4. In GitHub repository Settings → Secrets and variables → Actions, add repository secret `FIREBASE_SERVICE_ACCOUNT` containing a service-account JSON with the necessary Firebase Hosting and Firestore Rules deployment permissions.
-5. Push to `main` or manually run the workflow. The workflow deploys the site and `firestore.rules`.
+## Implemented in the rebuild branch so far
 
-Do not paste a service-account JSON, private key, or other admin credential into chat or commit it to the repository. Use the GitHub Actions secret.
+- Added the authoritative platform requirements and acceptance checklist in `docs/INTENEGRA_BUILD_SPEC.md`.
+- Added dedicated public website page paths for Home, Personal Banking, Business Banking, Cards, Payments, Crypto, Security, About and Contact & Support.
+- Added a dedicated `/app` entry route for the existing authenticated customer portal, retaining the prior `?portal=banking` entry for compatibility.
+- Added customer workspace navigation and deep-link routes for dashboard, accounts, payments, cards, withdrawals, crypto wallet, buy/sell crypto, crypto transfers, transactions, profile/settings, security and support.
+- Added admin operations sections for provider deposits, payment oversight and crypto transaction oversight, while relabelling the existing manual simulated account funding as a test ledger.
+- Added the customer Crypto Zone for BTC / Bitcoin, ETH / Ethereum and USDT / TRON (TRC-20), with explicit network labels and customer visibility limited to approved active destinations.
+- Added the admin crypto destination manager with the three owner-supplied public addresses prefilled, network-specific format checks, pending approval queue and two-administrator approval rules. Replacing a configured address immediately moves that network's single canonical destination back to pending approval, hiding it from customers until re-approved.
+- Added Firestore rules for one canonical destination per network, admin-only submission, second-admin activation, customer read-only access to active destinations and atomic admin audit events.
+- Added automated address-format tests for the supplied ETH, BTC and TRON addresses, including cross-network rejection.
+- Added a provider-neutral crypto transaction domain module, strict status-transition guards, event-ID helper and automated tests.
+- Added a MetaMask / Trust Wallet-only self-custody architecture and provider restriction assessment.
+- Added responsive styling for the new public website and crypto workspace.
+- Updated CI branch targeting for the rebuild branch.
 
-## Not production-ready / not a bank
+## Existing functionality preserved
 
-This is a customer-portal software foundation only. It does not create genuine deposit accounts, hold customer funds, calculate available balances, issue payment cards, move money, or settle payments. No live money movement, deposit-taking, or card issuance is enabled. A regulated core banking/issuer partner, KYC/AML and sanctions controls, safeguarding arrangements, operational controls, penetration testing and independent legal/regulatory review are still required before any real financial service is offered.
+- Firebase Authentication sign-in and registration.
+- Customer profile and onboarding application flow.
+- Admin allowlist check and existing admin console.
+- Customer account and payment-request reads.
+- Existing test-ledger controls, deposit administration and withdrawal review components.
+- Existing banking ledger module and tests.
 
-## Naming
+## Confirmed limitations and blockers
 
-InteNegra is the proposed company/brand name supplied for the project. Argenta is the proposed product brand. This repository does not establish company registration, trademark ownership, regulatory permissions or affiliation with any existing Argenta group.
+- Firestore bank account balances are explicitly marked as simulated test-ledger values with `isRealFunds: false`; they are not customer funds.
+- The wallet connector reads EVM public account information only; it is not a BTC or TRON wallet connector. No crypto custody, exchange, on-chain deposit monitor, withdrawal executor or blockchain transfer service is implemented.
+- MetaMask and Trust Wallet EIP-1193 connection UI is implemented for EVM-compatible networks. The customer Crypto Zone explicitly marks BTC and TRON direct connection as not yet integrated; Trust Wallet support in its own app does not mean InteNegra has integrated those chains.
+- The three supplied receiving addresses are prefilled in the admin submission form but are not seeded, approved or active. Customers see no destination until a second authorised administrator approves it.
+- Destination records include a three-hour interval and the admin console shows a client-side countdown. Automatic scheduling, expiry enforcement, notifications and automatic payout pause are not active. The Spark plan does not provide deployed Firebase Functions in the current setup.
+- Blockchain deposit detection, confirmation monitoring, EUR ledger crediting, crypto withdrawal execution, smart contracts and real crypto movement remain unimplemented. Firestore rules for crypto destination management are branch-only and have not been deployed.
+- No live banking/payment/card issuer or processor is connected in the inspected implementation.
+- The existing withdrawal worker contains legacy Argenta identity and a `vaultx-crypto.com` sender/support address. Verify ownership and replace with an authorised InteNegra sender configuration before customer notifications are enabled.
+- Provider credentials, custody model, asset/network availability, supported jurisdictions and compliance responsibilities remain to be verified.
+- Automated verification for the Crypto Zone and admin destination-management changes is running; do not treat these changes as tested until the latest branch-head workflow completes successfully.
+
+## Release rule
+
+No merge to `main`, production deployment, customer money movement or live crypto operation until the full product scope is complete, automated and manual tests pass, providers and controls are verified, and the owner explicitly approves release.

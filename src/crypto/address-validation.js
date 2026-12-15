@@ -1,0 +1,8 @@
+export function isValidCryptoDestinationAddress(networkCode, address) {
+  if (typeof address !== 'string' || !address.trim()) return false;
+  const value = address.trim();
+  if (networkCode === 'eth-ethereum') return /^0x[a-fA-F0-9]{40}$/.test(value);
+  if (networkCode === 'btc-bitcoin') return /^bc1[ac-hj-np-z02-9]{11,71}$/.test(value);
+  if (networkCode === 'usdt-tron') return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value);
+  return false;
+}

@@ -160,7 +160,12 @@ service cloud.firestore {
 
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
 
-      allow update: if isAdmin() && (
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
+          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
+          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
+        ]) && (
         (
           resource.data.status == 'pending'
           && request.resource.data.status in ['approved', 'rejected']
@@ -197,6 +202,96 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['status', 'updatedAt', 'updatedBy'])
         && request.resource.data.status in ['active', 'frozen', 'cancelled'];
+      allow delete: if false;
+    }
+
+    function validCryptoDestinationAddress(networkCode, address) {
+      return (
+        networkCode == 'eth-ethereum'
+        && address.matches('^0x[a-fA-F0-9]{40}$')
+      ) || (
+        networkCode == 'btc-bitcoin'
+        && address.matches('^bc1[ac-hj-np-z02-9]{11,71}$')
+      ) || (
+        networkCode == 'usdt-tron'
+        && address.matches('^T[1-9A-HJ-NP-Za-km-z]{33}$')
+      );
+    }
+
+    match /cryptoWalletDestinations/{destinationId} {
+      // Customer reads require authentication and an active destination.
+      allow get, list: if isAdmin() || (signedIn() && resource.data.status == 'active');
+
+      // One canonical document per network. All new addresses start pending.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
+          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
+          'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
+        ])
+        && destinationId == request.resource.data.networkCode
+        && request.resource.data.networkCode in ['btc-bitcoin', 'eth-ethereum', 'usdt-tron']
+        && request.resource.data.address is string
+        && request.resource.data.address.size() >= 26
+        && request.resource.data.address.size() <= 90
+        && validCryptoDestinationAddress(request.resource.data.networkCode, request.resource.data.address)
+        && request.resource.data.status == 'pending_approval'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.rotationHours == 3
+        && request.resource.data.approvedBy == null
+        && request.resource.data.approvedAt == null
+        && request.resource.data.activatedAt == null
+        && (
+          (destinationId == 'btc-bitcoin'
+            && request.resource.data.asset == 'BTC'
+            && request.resource.data.network == 'Bitcoin')
+          || (destinationId == 'eth-ethereum'
+            && request.resource.data.asset == 'ETH'
+            && request.resource.data.network == 'Ethereum')
+          || (destinationId == 'usdt-tron'
+            && request.resource.data.asset == 'USDT'
+            && request.resource.data.network == 'TRON')
+        );
+
+      // Replacements immediately become pending and are hidden from customers.
+      // A different enabled admin must approve before the new address is active.
+      allow update: if isAdmin() && (
+        (
+          resource.data.status in ['active', 'pending_approval']
+          && request.resource.data.keys().hasOnly([
+            'asset', 'network', 'networkCode', 'standard', 'address', 'label',
+            'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
+            'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
+          ])
+          && request.resource.data.status == 'pending_approval'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.approvedBy == null
+          && request.resource.data.approvedAt == null
+          && request.resource.data.activatedAt == null
+          && request.resource.data.rotationHours == 3
+          && validCryptoDestinationAddress(request.resource.data.networkCode, request.resource.data.address)
+          && request.resource.data.networkCode == resource.data.networkCode
+          && request.resource.data.asset == resource.data.asset
+          && request.resource.data.network == resource.data.network
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'address', 'label', 'status', 'createdBy', 'createdByEmail',
+            'createdAt', 'rotationHours', 'approvedBy', 'approvedByEmail',
+            'approvedAt', 'activatedAt'
+          ])
+        ) || (
+          resource.data.status == 'pending_approval'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdBy != request.auth.uid
+          && request.resource.data.approvedBy == request.auth.uid
+          && request.resource.data.approvedAt is timestamp
+          && request.resource.data.activatedAt is timestamp
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'
+          ])
+        )
+      );
       allow delete: if false;
     }
 

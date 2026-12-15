@@ -1,31 +1,6 @@
 import React from 'react';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Asterisk, AudioWaveform, CircleDot, Fingerprint, Globe2, MoveUpRight, ShieldCheck, Sparkles } from 'lucide-react';
-import './styles.css';
-import './brand-system.css';
+import PublicSite from './public/PublicSite.jsx';
 
-function Brand(){return <a className="brand" href="#home" aria-label="InteNegra home"><span className="brand-symbol"><i/><i/><i/></span><span>intenegra<span className="brand-period">.</span></span></a>}
-
-const principles=[
- {n:'01',icon:Fingerprint,title:'Your world, in focus.',copy:'A considered view of your financial life. Less noise, more signal.'},
- {n:'02',icon:AudioWaveform,title:'Designed to move.',copy:'An intuitive digital experience that feels effortless from the first interaction.'},
- {n:'03',icon:ShieldCheck,title:'Control by design.',copy:'Clear information, thoughtful access and transparency at every step.'}
-];
-
-export default function App(){
- return <main className="in-home" id="home">
-  <header className="in-header"><Brand/><nav aria-label="Main navigation"><a href="#philosophy">Philosophy</a><a href="#experience">Experience</a><a href="#principles">Principles</a></nav><a className="in-access" href="?portal=banking">Client access <MoveUpRight size={15}/></a></header>
-  <section className="in-hero">
-   <div className="hero-index"><span>IN / 001</span><span>INDEPENDENT DIGITAL FINANCE</span></div>
-   <div className="hero-layout">
-    <div className="hero-copy"><div className="in-eyebrow"><span className="eyebrow-dot"/> A DIFFERENT KIND OF FINANCIAL EXPERIENCE</div><h1>Money moves.<br/><em>Move with</em><br/><em className="outline-word">intention.</em></h1><p className="hero-description">A new perspective on your financial world. Thoughtfully designed to bring clarity to the everyday and confidence to what comes next.</p><div className="in-hero-actions"><a className="in-primary" href="?portal=banking"><span>Enter your space</span><ArrowUpRight size={17}/></a><a className="in-discover" href="#philosophy">Discover InteNegra <ArrowDownRight size={15}/></a></div><div className="hero-foot"><span className="foot-line"/><span>CLARITY IS A FORM OF FREEDOM</span></div></div>
-    <div className="hero-art" aria-label="Abstract sculptural green and gold artwork"><div className="art-grid"/><div className="art-glow"/><div className="art-sphere sphere-back"/><div className="art-sphere sphere-front"/><div className="art-loop loop-a"/><div className="art-loop loop-b"/><div className="art-slab"/><div className="art-stamp"><span>IN</span><small>FORM FOLLOWS<br/>FEELING</small></div><div className="art-meta"><span>FIG. 01</span><span>THE SPACE BETWEEN<br/>NOW & NEXT</span></div><div className="art-vertical">INTENEGRA — 2026</div></div>
-   </div>
-   <div className="hero-bottom"><span>SCROLL TO EXPLORE <ArrowDownRight size={13}/></span><span>01 — 03</span><span>BUILT AROUND YOU, NOT THE OTHER WAY AROUND.</span></div>
-  </section>
-  <section className="in-manifesto" id="philosophy"><div className="manifesto-kicker"><span>01 / THE PHILOSOPHY</span><Asterisk size={20}/></div><div className="manifesto-content"><h2>Finance should feel<br/>less like <em>figuring it out.</em><br/>More like <span>finding your flow.</span></h2><div className="manifesto-aside"><div className="aside-rule"/><p>We believe the best digital experiences don't compete for your attention. They give it back. Every detail has a reason. Every interaction has a rhythm.</p><a href="#experience">THE INTENEGRA POINT OF VIEW <ArrowUpRight size={14}/></a></div></div><div className="manifesto-orbit"><div/><div/><div/><span>IN</span></div></section>
-  <section className="in-experience" id="experience"><div className="experience-heading"><div><span className="section-index">02 / THE EXPERIENCE</span><h2>Quietly capable.<br/><em>Distinctly different.</em></h2></div><p>Technology should disappear into the experience. What remains is a clearer way to see, understand and manage what matters.</p></div><div className="experience-grid"><article className="experience-main"><div className="experience-card-top"><span>01 / THE OVERVIEW</span><Globe2 size={17}/></div><div className="orbit-graphic"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-ring ring-three"/><div className="orbit-core">IN<span>°</span></div><i className="orbit-point point-one"/><i className="orbit-point point-two"/></div><div className="experience-card-bottom"><h3>See the bigger picture.</h3><p>A more composed view of your financial information, with the details in their right place.</p></div></article><article className="experience-side"><div className="side-number">02</div><Sparkles size={21}/><h3>Made to feel<br/>natural.</h3><p>Thoughtful interactions. Clear pathways. A little less friction in your day.</p><span className="side-arrow"><ArrowUpRight size={20}/></span></article><article className="experience-wide"><div><span>03 / A BETTER BALANCE</span><h3>Less clutter.<br/><em>More clarity.</em></h3></div><div className="wide-lines"><i/><i/><i/><i/><i/><i/><i/></div><div className="wide-orb"/></article></div></section>
-  <section className="in-principles" id="principles"><div className="principles-heading"><span className="section-index">03 / WHAT WE BELIEVE</span><h2>Good design is<br/><em>felt, not explained.</em></h2><p>Three principles. One clear intention: make your financial experience feel more human.</p></div><div className="principle-list">{principles.map(({n,icon:Icon,title,copy})=><article key={n}><span className="principle-n">{n}</span><span className="principle-icon"><Icon size={19}/></span><div><h3>{title}</h3><p>{copy}</p></div><ArrowUpRight className="principle-arrow" size={19}/></article>)}</div></section>
-  <section className="in-cta"><div className="cta-orbit cta-orbit-one"/><div className="cta-orbit cta-orbit-two"/><div className="cta-content"><span>THE NEXT CHAPTER STARTS HERE</span><h2>Find your<br/><em>own rhythm.</em></h2><a href="?portal=banking">Step inside <ArrowUpRight size={17}/></a></div><div className="cta-mark">IN<span>°</span></div></section>
-  <footer className="in-footer"><Brand/><span>© 2026 INTENEGRA</span><span>Financial services are in preparation. Live deposits, withdrawals and card payments are not yet available. InteNegra is not a bank.</span><a href="#home">BACK TO TOP ↑</a></footer>
- </main>
+export default function App() {
+  return <PublicSite />;
 }
