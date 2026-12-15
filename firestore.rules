@@ -241,21 +241,109 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Core ledger: customers/admins may read their own records; all writes
-    // are performed by trusted Firebase Admin SDK callable functions only.
+    // Customer ledger: only balanced transfers between two accounts owned by
+    // the same authenticated customer are allowed. Firestore validates every
+    // linked account, journal, entry and idempotency record in the same atomic
+    // client transaction. No client can create accounts or add net funds.
+    function ledgerAccountPath(accountId) {
+      return /databases/$(database)/documents/ledgerAccounts/$(accountId);
+    }
+    function ledgerJournalPath(journalId) {
+      return /databases/$(database)/documents/ledgerJournals/$(journalId);
+    }
+    function ledgerIdempotencyPath(key) {
+      return /databases/$(database)/documents/ledgerIdempotency/$(key);
+    }
+    function validLedgerJournal(journalId, journal) {
+      let sourcePath = ledgerAccountPath(journal.sourceAccountId);
+      let destinationPath = ledgerAccountPath(journal.destinationAccountId);
+      let sourceBefore = get(sourcePath).data;
+      let destinationBefore = get(destinationPath).data;
+      let sourceAfter = getAfter(sourcePath).data;
+      let destinationAfter = getAfter(destinationPath).data;
+      let idemAfter = getAfter(ledgerIdempotencyPath(journal.idempotencyKey)).data;
+      return signedIn()
+        && journal.ownerUid == request.auth.uid
+        && journal.type == 'internal_transfer'
+        && journal.status == 'posted'
+        && journal.schemaVersion == 1
+        && journal.sourceAccountId is string
+        && journal.destinationAccountId is string
+        && journal.sourceAccountId != journal.destinationAccountId
+        && journal.amountMinor is int
+        && journal.amountMinor > 0
+        && journal.amountMinor <= 1000000000
+        && journal.totalDebitsMinor == journal.amountMinor
+        && journal.totalCreditsMinor == journal.amountMinor
+        && journal.currency in ['EUR', 'GBP', 'USD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']
+        && sourceBefore.ownerUid == request.auth.uid
+        && destinationBefore.ownerUid == request.auth.uid
+        && sourceBefore.status == 'active'
+        && destinationBefore.status == 'active'
+        && sourceBefore.currency == journal.currency
+        && destinationBefore.currency == journal.currency
+        && sourceBefore.balanceMinor is int
+        && destinationBefore.balanceMinor is int
+        && sourceBefore.balanceMinor >= journal.amountMinor
+        && destinationBefore.balanceMinor <= 9007199254740991 - journal.amountMinor
+        && sourceAfter.balanceMinor == sourceBefore.balanceMinor - journal.amountMinor
+        && destinationAfter.balanceMinor == destinationBefore.balanceMinor + journal.amountMinor
+        && sourceAfter.availableBalanceMinor == sourceAfter.balanceMinor
+        && destinationAfter.availableBalanceMinor == destinationAfter.balanceMinor
+        && sourceAfter.lastJournalId == journalId
+        && destinationAfter.lastJournalId == journalId
+        && idemAfter.journalId == journalId
+        && idemAfter.ownerUid == request.auth.uid
+        && idemAfter.amountMinor == journal.amountMinor
+        && idemAfter.currency == journal.currency
+        && idemAfter.sourceAccountId == journal.sourceAccountId
+        && idemAfter.destinationAccountId == journal.destinationAccountId;
+    }
+
     match /ledgerAccounts/{accountId} {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow create, update, delete: if false;
+      allow create, delete: if false;
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['balanceMinor', 'availableBalanceMinor', 'updatedAt', 'lastJournalId'])
+        && request.resource.data.lastJournalId is string
+        && existsAfter(ledgerJournalPath(request.resource.data.lastJournalId))
+        && getAfter(ledgerJournalPath(request.resource.data.lastJournalId)).data.ownerUid == request.auth.uid
+        && (
+          (
+            getAfter(ledgerJournalPath(request.resource.data.lastJournalId)).data.sourceAccountId == accountId
+            && request.resource.data.balanceMinor == resource.data.balanceMinor - getAfter(ledgerJournalPath(request.resource.data.lastJournalId)).data.amountMinor
+          ) || (
+            getAfter(ledgerJournalPath(request.resource.data.lastJournalId)).data.destinationAccountId == accountId
+            && request.resource.data.balanceMinor == resource.data.balanceMinor + getAfter(ledgerJournalPath(request.resource.data.lastJournalId)).data.amountMinor
+          )
+        )
+        && request.resource.data.availableBalanceMinor == request.resource.data.balanceMinor;
     }
 
     match /ledgerJournals/{journalId} {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow create, update, delete: if false;
+      allow create: if validLedgerJournal(journalId, request.resource.data);
+      allow update, delete: if false;
     }
 
     match /ledgerEntries/{entryId} {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow create, update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.journalId is string
+        && existsAfter(ledgerJournalPath(request.resource.data.journalId))
+        && getAfter(ledgerJournalPath(request.resource.data.journalId)).data.ownerUid == request.auth.uid
+        && request.resource.data.amountMinor == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.amountMinor
+        && request.resource.data.currency == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.currency
+        && (
+          (request.resource.data.side == 'debit'
+            && request.resource.data.accountId == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.sourceAccountId)
+          || (request.resource.data.side == 'credit'
+            && request.resource.data.accountId == getAfter(ledgerJournalPath(request.resource.data.journalId)).data.destinationAccountId)
+        );
+      allow update, delete: if false;
     }
 
     match /ledgerIdempotency/{key} {
