@@ -1,4 +1,4 @@
-import { collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 
 const CURRENCIES = new Set(['EUR', 'GBP', 'USD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']);
@@ -14,8 +14,7 @@ export async function createCustomerLedgerAccount(currency = 'EUR', accountName 
   if (!name || name.length > 60) throw new Error('Account name must be 1–60 characters.');
 
   const accountRef = doc(collection(db, 'ledgerAccounts'));
-  await runTransaction(db, async (transaction) => {
-    transaction.set(accountRef, {
+  await setDoc(accountRef, {
       ownerUid: user.uid,
       currency,
       accountName: name,
@@ -24,7 +23,6 @@ export async function createCustomerLedgerAccount(currency = 'EUR', accountName 
       balanceMinor: 0,
       availableBalanceMinor: 0,
       createdAt: serverTimestamp()
-    });
   });
   return accountRef.id;
 }
