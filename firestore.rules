@@ -247,6 +247,7 @@ service cloud.firestore {
     // client transaction. No client can create accounts or add net funds.
     function isApprovedLedgerCustomer() {
       return signedIn()
+        && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/customerProfiles/$(request.auth.uid))
         && get(/databases/$(database)/documents/customerProfiles/$(request.auth.uid)).data.onboardingStatus == 'approved';
     }
