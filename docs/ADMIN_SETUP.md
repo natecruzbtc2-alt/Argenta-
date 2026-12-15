@@ -35,6 +35,19 @@ Sign in using the allowlisted staff account. The app checks adminUsers/{uid}; wh
 - Activate, freeze, reactivate and cancel internal test-reference records.
 - Append-only administrator activity log.
 
+## Withdrawal notification configuration
+
+The worker no longer contains a hard-coded Argenta or third-party sender address. Before enabling approval notifications, configure these Cloudflare Worker variables/secrets with an email identity and support address owned and verified by InteNegra:
+
+- `INTENEGRA_FROM_EMAIL` — verified Resend sender identity, for example a sender on an InteNegra-owned domain.
+- `INTENEGRA_SUPPORT_EMAIL` — monitored InteNegra support mailbox.
+- `RESEND_API_KEY` — Resend API key (secret).
+- `FIREBASE_API_KEY` and `FIREBASE_PROJECT_ID` — Firebase project configuration used by the worker.
+
+Do not copy the former `vaultx-crypto.com` address. The sender and support mailbox must be verified and controlled by the InteNegra business. If sender/support configuration is absent, approval notification sending fails closed and the worker records the email failure; it does not silently fall back to a third-party identity.
+
+The current Wrangler worker name is still the legacy `argenta` identifier. Verify its deployed routes and ownership before renaming or deploying a replacement worker.
+
 ## Important limits
 
 The generated 16-digit reference is deliberately made to fail the Luhn payment-card check. It is an internal test identifier only, not a PAN or payment credential. No CVV is generated or stored. Changing its status affects only the internal Firestore record.
