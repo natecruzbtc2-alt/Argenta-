@@ -36,6 +36,7 @@ const requiredText = (value, field) => {
 };
 
 export function createCryptoTransaction(input) {
+  if (!input || typeof input !== 'object') throw new TypeError('Transaction input is required.');
   const userId = requiredText(input?.userId, 'userId');
   const provider = requiredText(input?.provider, 'provider');
   const providerReference = requiredText(input?.providerReference, 'providerReference');
@@ -79,7 +80,7 @@ export function applyCryptoStatusEvent(transaction, event) {
   if (providerReference !== transaction.providerReference) throw new Error('Provider reference does not match the transaction.');
   if (!CRYPTO_TRANSACTION_STATUSES.includes(nextStatus)) throw new TypeError('Unknown crypto transaction status.');
   if (nextStatus === transaction.status) {
-    return { duplicate: true, eventId, transaction };
+    return { duplicate: false, eventId, transaction };
   }
   if (!transitions[transaction.status]?.has(nextStatus)) {
     throw new Error(`Invalid crypto transaction transition: ${transaction.status} -> ${nextStatus}.`);
