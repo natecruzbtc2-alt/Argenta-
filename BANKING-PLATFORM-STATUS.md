@@ -31,7 +31,7 @@ The multi-page rebuild is isolated on `feature/intenegra-multipage-rebuild`. Pro
 
 - Firestore bank account balances are explicitly marked as simulated test-ledger values with `isRealFunds: false`; they are not customer funds.
 - No crypto wallet, custody, exchange, asset, deposit-address, buy/sell or on-chain transfer provider implementation was found in the repository.
-- Crypto wallet, buy/sell and transfer sections currently communicate integration-pending status only; they do not create addresses, show fabricated balances or claim transactions succeeded.
+- Initial MetaMask and Trust Wallet EIP-1193 connection UI is implemented in the public crypto page and customer portal. It reads the connected public address, chain ID and native balance from the wallet provider. It does not yet implement ERC-20 token indexing, mainnet send execution, QR pairing, fiat on/off-ramp or wallet-native deep-link handoff.
 - No live banking/payment/card issuer or processor is connected in the inspected implementation.
 - The existing withdrawal worker contains legacy Argenta identity and a `vaultx-crypto.com` sender/support address. Verify ownership and replace with an authorised InteNegra sender configuration before customer notifications are enabled.
 - Provider credentials, custody model, asset/network availability, supported jurisdictions and compliance responsibilities remain to be verified.
