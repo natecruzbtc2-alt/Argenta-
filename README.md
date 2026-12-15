@@ -25,7 +25,7 @@ npm run build
 
 The public site has dedicated page paths and the customer portal has a dedicated `/app` entry route. Existing Firebase authentication, onboarding, customer portal and admin workflows are being preserved and extended.
 
-Crypto is a first-class product area in the public site, customer workspace and admin operations console. The current repository does not yet contain a connected custody, wallet, exchange or crypto payment provider. Therefore wallet creation, live balances, quotes, trading, deposit addresses and on-chain transfers are not active. Do not send cryptocurrency to InteNegra.
+Crypto is a first-class product area. The only approved wallet apps are MetaMask and Trust Wallet. InteNegra is being built as a non-custodial wallet-connected application: customers keep keys in their own wallet and approve transactions there. InteNegra does not custody crypto or operate an exchange/on-off-ramp. Initial EIP-1193 connection and native-balance reading are implemented for supported injected wallet providers; chain/token allowlists and mainnet send flows remain gated pending security review. Never share a recovery phrase or private key with InteNegra.
 
 Existing bank account balances and manual admin credits are explicitly internal simulated test-ledger data, not real funds or bank deposits. Existing card and payment interfaces are not evidence of live card issuance or payment processing.
 
