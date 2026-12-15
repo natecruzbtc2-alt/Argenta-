@@ -223,6 +223,7 @@ service cloud.firestore {
         && request.resource.data.address.size() <= 90
         && request.resource.data.status == 'pending_approval'
         && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp
         && request.resource.data.rotationHours == 3
         && request.resource.data.approvedBy == null
         && request.resource.data.approvedAt == null
@@ -267,6 +268,8 @@ service cloud.firestore {
           && request.resource.data.status == 'active'
           && resource.data.createdBy != request.auth.uid
           && request.resource.data.approvedBy == request.auth.uid
+          && request.resource.data.approvedAt is timestamp
+          && request.resource.data.activatedAt is timestamp
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'])
         )
