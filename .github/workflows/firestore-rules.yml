@@ -12,10 +12,15 @@ on:
       - '.github/workflows/firestore-rules.yml'
   push:
     branches:
-      - feature/ledger-history-security-readiness
+      - feature/usdt-self-custody-wallets
     paths:
       - 'firestore.rules'
       - 'tests/firestore.rules.test.mjs'
+      - 'src/**'
+      - 'firebase.json'
+      - 'firestore.indexes.json'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/firestore-rules.yml'
 jobs:
   firestore-rules:
@@ -31,6 +36,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
+      - run: npm test
       - run: npm run build
       - run: npm install --no-save --package-lock=false @firebase/rules-unit-testing
       - name: Run Firestore rules tests in emulator
