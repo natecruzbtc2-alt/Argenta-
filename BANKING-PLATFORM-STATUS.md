@@ -17,7 +17,7 @@ The multi-page rebuild is isolated on `feature/intenegra-multipage-rebuild`. Pro
 - Added the admin crypto destination manager with the three owner-supplied public addresses prefilled, network-specific format checks, pending approval queue and two-administrator approval rules.
 - Added Firestore rules for admin-only destination submissions, second-admin activation, customer read-only access to active destinations and superseding prior active destinations.
 - Added a provider-neutral crypto transaction domain module, strict status-transition guards, event-ID helper and automated tests.
-- Added a crypto provider adapter contract and a preliminary assessment of Zero Hash, Bridge, Banxa, BVNK and Fireblocks.
+- Added a MetaMask / Trust Wallet-only self-custody architecture and provider restriction assessment.
 - Added responsive styling for the new public website and crypto workspace.
 - Updated CI branch targeting for the rebuild branch.
 
@@ -33,7 +33,7 @@ The multi-page rebuild is isolated on `feature/intenegra-multipage-rebuild`. Pro
 ## Confirmed limitations and blockers
 
 - Firestore bank account balances are explicitly marked as simulated test-ledger values with `isRealFunds: false`; they are not customer funds.
-- No crypto wallet, custody, exchange, asset, deposit-address, buy/sell or on-chain transfer provider implementation was found in the repository.
+- The wallet connector reads EVM public account information only; it is not a BTC or TRON wallet connector. No crypto custody, exchange, on-chain deposit monitor, withdrawal executor or blockchain transfer service is implemented.
 - MetaMask and Trust Wallet EIP-1193 connection UI is implemented for EVM-compatible networks. The customer Crypto Zone explicitly marks BTC and TRON direct connection as not yet integrated; Trust Wallet support in its own app does not mean InteNegra has integrated those chains.
 - The three supplied receiving addresses are prefilled in the admin submission form but are not seeded, approved or active. Customers see no destination until a second authorised administrator approves it.
 - Destination records include a three-hour rotation interval, but automatic scheduling, expiry enforcement, notifications and automatic payout pause are not active. The Spark plan does not provide deployed Firebase Functions in the current setup.
