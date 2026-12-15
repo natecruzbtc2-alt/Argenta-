@@ -200,6 +200,51 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /cryptoWalletDestinations/{destinationId} {
+      // Customers may read only an explicitly approved, active public destination.
+      allow get, list: if isAdmin() || resource.data.status == 'active';
+
+      // Admins may submit a new public address into the approval queue. Client
+      // writes cannot activate a destination or change a previously submitted address.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'asset', 'network', 'networkCode', 'standard', 'address', 'label',
+          'status', 'createdBy', 'createdByEmail', 'createdAt', 'rotationHours',
+          'approvedBy', 'approvedAt', 'activatedAt'
+        ])
+        && request.resource.data.asset in ['BTC', 'ETH', 'USDT']
+        && request.resource.data.networkCode in ['btc-bitcoin', 'eth-ethereum', 'usdt-tron']
+        && request.resource.data.address is string
+        && request.resource.data.address.size() >= 26
+        && request.resource.data.address.size() <= 90
+        && request.resource.data.status == 'pending_approval'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.rotationHours == 3
+        && request.resource.data.approvedBy == null
+        && request.resource.data.approvedAt == null
+        && request.resource.data.activatedAt == null;
+
+      // Approval requires a second administrator. The submitted address and
+      // network are immutable; the first administrator cannot self-approve.
+      allow update: if isAdmin() && (
+        (
+          resource.data.status == 'pending_approval'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdBy != request.auth.uid
+          && request.resource.data.approvedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt'])
+        ) || (
+          resource.data.status == 'active'
+          && request.resource.data.status == 'superseded'
+          && request.resource.data.supersededBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'supersededAt', 'supersededBy'])
+        )
+      );
+      allow delete: if false;
+    }
+
     match /adminAuditLog/{id} {
       allow create: if isAdmin()
         && request.resource.data.actorUid == request.auth.uid
