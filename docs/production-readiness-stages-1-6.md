@@ -19,7 +19,7 @@ The implementation is being kept within Firebase Spark/free-tier constraints. Fi
 
 - Firestore rules restrict customer account creation to approved, email-verified users and require zero opening balances.
 - Rules enforce same-owner, same-currency internal transfers, balanced journal/entry relationships, sufficient source balance, idempotency records, and immutable journals.
-- The Firestore Emulator suite contains 14 tests. The user's local run passed 14/14.
+- The Firestore Emulator suite now contains 17 tests, including regression checks against customer self-approval, self-granting admin access, and customer-created bank accounts. The earlier local run passed 14/14 before these three additional tests; the expanded suite is awaiting CI verification.
 - A CI workflow exists. Its push-branch filter is being corrected to follow the merged target branch, and the root unit-test script is being added as a CI gate.
 - Additional hardening still required: explicit tests for customer self-approval, admin allowlist isolation, malformed journal fields, idempotency-key collision cases, read-query scoping, and security-rule access-call limits.
 
@@ -63,7 +63,7 @@ Release gates:
 - Hosting: production build completed and Firebase Hosting release succeeded at `https://integra-58639.web.app`.
 - Firestore: ledger history composite index deployed and verified. Firestore rules had been deployed previously; the PR did not change the rules file.
 - Stage 1: ledger history and admin ledger visibility merged and deployed.
-- Stage 2: 14/14 local Firestore Emulator tests passed; CI branch filter correction and broader adversarial tests remain.
+- Stage 2: 14/14 original Firestore Emulator tests passed locally; three additional privilege-escalation tests have been added and are awaiting CI verification.
 - Stage 3: admin views and append-only audit-log rules exist; stronger server-authoritative audit coverage and live admin verification remain.
 - Stage 4: wallet ownership-verification source exists; Functions deployment and live verification are blocked/pending.
 - Stage 5: no external payment rails, safeguarding, or custody arrangements are connected.
