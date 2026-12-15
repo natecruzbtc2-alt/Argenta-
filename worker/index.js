@@ -36,12 +36,11 @@ async function identify(token, env) {
   if (!user || !user.email) throw new Error("The administrator account could not be verified.");
   return user;
 }
-async function customerEmail(uid, env) {
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localId: [uid] }) });
-  if (!r.ok) throw new Error("The customer account could not be verified.");
-  const user = (await r.json()).users?.[0];
-  if (!user?.email || user.emailVerified !== true) throw new Error("The customer must have a verified email address.");
-  return user.email;
+async function customerEmail(uid, token, env) {
+  if (!uid || typeof uid !== "string") throw new Error("The withdrawal has no valid customer reference.");
+  const profile = decode(await fbGet(`customerProfiles/${encodeURIComponent(uid)}`, token, env.FIREBASE_PROJECT_ID));
+  if (!profile.email || typeof profile.email !== "string") throw new Error("The customer profile has no email address.");
+  return profile.email;
 }
 async function sendApprovalEmail(env, recipient, request, id) {
   const amount = (Number(request.amountMinor) / 100).toFixed(2);
@@ -89,7 +88,7 @@ export default {
 
       let emailId;
       try {
-        const recipient = await customerEmail(data.ownerUid, env);
+        const recipient = await customerEmail(data.ownerUid, token, env);
         emailId = await sendApprovalEmail(env, recipient, data, id);
       } catch (emailError) {
         // Fail closed: an email failure must never approve the withdrawal.
