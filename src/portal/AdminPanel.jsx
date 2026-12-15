@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {collection,doc,getDocs,getDoc,query,limit,orderBy,addDoc,updateDoc,serverTimestamp} from 'firebase/firestore';
-import {Users,ClipboardList,CreditCard,History,LayoutDashboard,RefreshCw,Search,Plus,ArrowDownToLine,Wallet,CheckCircle2,Ban,Snowflake,LogOut,ShieldCheck,AlertCircle} from 'lucide-react';
+import {Users,ClipboardList,CreditCard,History,LayoutDashboard,RefreshCw,Search,Plus,ArrowDownToLine,ArrowUpRight,Wallet,CheckCircle2,Ban,Snowflake,LogOut,ShieldCheck,AlertCircle} from 'lucide-react';
 import {db} from '../lib/firebase';
 import './admin.css';
 import WithdrawalAdmin from './WithdrawalAdmin';
