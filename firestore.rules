@@ -181,18 +181,31 @@ service cloud.firestore {
       allow update: if isAdmin() && (
         (
           resource.data.status == 'pending'
-          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.status == 'rejected'
           && request.resource.data.reviewedBy == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'reviewedBy', 'reviewedAt', 'emailStatus'])
-          && (!('emailStatus' in request.resource.data) || request.resource.data.emailStatus == 'sending')
+            .hasOnly(['status', 'reviewedBy', 'reviewedAt'])
         ) || (
-          resource.data.status == 'approved'
-          && resource.data.emailStatus == 'sending'
-          && request.resource.data.status == 'approved'
-          && request.resource.data.emailStatus in ['sent', 'failed']
+          resource.data.status == 'pending'
+          && request.resource.data.status == 'pending'
+          && request.resource.data.emailStatus == 'sending'
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['emailStatus', 'emailSentAt', 'emailProviderId'])
+            .hasOnly(['emailStatus'])
+        ) || (
+          resource.data.status == 'pending'
+          && request.resource.data.status == 'pending'
+          && resource.data.emailStatus == 'sending'
+          && request.resource.data.emailStatus == 'failed'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['emailStatus', 'emailError'])
+        ) || (
+          resource.data.status == 'pending'
+          && request.resource.data.status == 'approved'
+          && resource.data.emailStatus == 'sending'
+          && request.resource.data.emailStatus == 'sent'
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'reviewedBy', 'reviewedAt', 'emailStatus', 'emailSentAt', 'emailProviderId'])
         )
       );
       allow delete: if false;
