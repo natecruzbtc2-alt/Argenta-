@@ -11,8 +11,10 @@ The multi-page rebuild is isolated on `feature/intenegra-multipage-rebuild`. Pro
 - Added the authoritative platform requirements and acceptance checklist in `docs/INTENEGRA_BUILD_SPEC.md`.
 - Added dedicated public website page paths for Home, Personal Banking, Business Banking, Cards, Payments, Crypto, Security, About and Contact & Support.
 - Added a dedicated `/app` entry route for the existing authenticated customer portal, retaining the prior `?portal=banking` entry for compatibility.
-- Added customer workspace navigation and initial sections for crypto wallet, buy/sell, crypto transfers, transactions, profile/settings, security and support.
+- Added customer workspace navigation and deep-link routes for dashboard, accounts, payments, cards, withdrawals, crypto wallet, buy/sell crypto, crypto transfers, transactions, profile/settings, security and support.
 - Added admin operations sections for provider deposits, payment oversight and crypto transaction oversight, while relabelling the existing manual simulated account funding as a test ledger.
+- Added a provider-neutral crypto transaction domain module, strict status-transition guards, event-ID helper and automated tests.
+- Added a crypto provider adapter contract and a preliminary assessment of Zero Hash, Bridge, Banxa, BVNK and Fireblocks.
 - Added responsive styling for the new public website and crypto workspace.
 - Updated CI branch targeting for the rebuild branch.
 
@@ -33,7 +35,7 @@ The multi-page rebuild is isolated on `feature/intenegra-multipage-rebuild`. Pro
 - No live banking/payment/card issuer or processor is connected in the inspected implementation.
 - The existing withdrawal worker contains legacy Argenta identity and a `vaultx-crypto.com` sender/support address. Verify ownership and replace with an authorised InteNegra sender configuration before customer notifications are enabled.
 - Provider credentials, custody model, asset/network availability, supported jurisdictions and compliance responsibilities remain to be verified.
-- Build and automated test results for the latest rebuild commits have not yet been confirmed.
+- Automated banking and crypto domain tests plus the Vite build passed on commit `47d38b021f0f2a4567b6fe904588a868e7a11156`. Verification for the newest portal-route and mobile-navigation commits is still running.
 
 ## Release rule
 
