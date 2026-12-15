@@ -375,7 +375,9 @@ service cloud.firestore {
     }
 
     match /ledgerIdempotency/{key} {
-      allow read: if false;
+      allow get: if signedIn()
+        && (!exists(ledgerIdempotencyPath(key)) || resource.data.ownerUid == request.auth.uid);
+      allow list: if false;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['ownerUid', 'journalId', 'sourceAccountId', 'destinationAccountId', 'amountMinor', 'currency', 'createdAt'])
         && request.resource.data.ownerUid == request.auth.uid
