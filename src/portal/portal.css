@@ -412,3 +412,22 @@
 .bank-dashboard-page .dashboard-sidebar .side-link{white-space:nowrap}
 .bank-dashboard-page .dashboard-sidebar{overflow-y:auto}
 @media(max-width:650px){.bank-dashboard-page .crypto-readiness-panel{grid-template-columns:1fr;padding:20px}.bank-dashboard-page .crypto-readiness-mark{width:52px;height:52px;font-size:28px}}
+
+/* Customer portal uses dedicated deep-link routes; show one workspace at a time. */
+.bank-dashboard-page .dashboard-content[data-active-section]:not([data-active-section="overview"]) .welcome-row,
+.bank-dashboard-page .dashboard-content[data-active-section]:not([data-active-section="overview"])>.bank-message,
+.bank-dashboard-page .dashboard-content[data-active-section]:not([data-active-section="overview"])>.onboarding-panel,
+.bank-dashboard-page .dashboard-content[data-active-section]:not([data-active-section="overview"]) .overview-metrics{display:none}
+.bank-dashboard-page .dashboard-content[data-active-section="overview"] .dashboard-section{display:none}
+.bank-dashboard-page .dashboard-content[data-active-section="cards"] .dashboard-section:not(#cards),
+.bank-dashboard-page .dashboard-content[data-active-section="accounts"] .dashboard-section:not(#accounts),
+.bank-dashboard-page .dashboard-content[data-active-section="payments"] .dashboard-section:not(#payments),
+.bank-dashboard-page .dashboard-content[data-active-section="withdrawals"] .dashboard-section:not(#withdrawals),
+.bank-dashboard-page .dashboard-content[data-active-section="crypto-wallet"] .dashboard-section:not(#crypto-wallet),
+.bank-dashboard-page .dashboard-content[data-active-section="buy-sell-crypto"] .dashboard-section:not(#buy-sell-crypto),
+.bank-dashboard-page .dashboard-content[data-active-section="crypto-transfers"] .dashboard-section:not(#crypto-transfers),
+.bank-dashboard-page .dashboard-content[data-active-section="transactions"] .dashboard-section:not(#transactions),
+.bank-dashboard-page .dashboard-content[data-active-section="profile-settings"] .dashboard-section:not(#profile-settings),
+.bank-dashboard-page .dashboard-content[data-active-section="security"] .dashboard-section:not(#security),
+.bank-dashboard-page .dashboard-content[data-active-section="support"] .dashboard-section:not(#support){display:none}
+.bank-dashboard-page .dashboard-content[data-active-section]:not([data-active-section="overview"]) .dashboard-section{margin-top:0}
