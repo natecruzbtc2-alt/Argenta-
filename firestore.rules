@@ -143,7 +143,7 @@ service cloud.firestore {
         )
         && request.resource.data.amountMinor is int
         && request.resource.data.amountMinor > 0
-        && request.resource.data.amountMinor <= 100000000000
+        && request.resource.data.amountMinor <= 100000000
         && isSupportedCurrency(request.resource.data.currency)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.isRealFunds == false
@@ -447,7 +447,7 @@ service cloud.firestore {
         && request.resource.data.currency in ['EUR', 'GBP', 'USD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']
         && request.resource.data.amountMinor is int
         && request.resource.data.amountMinor > 0
-        && request.resource.data.amountMinor <= 100000000
+        && request.resource.data.amountMinor <= 100000000000
         && request.resource.data.balanceBeforeMinor is int
         && request.resource.data.balanceAfterMinor == request.resource.data.balanceBeforeMinor + request.resource.data.amountMinor
         && request.resource.data.description is string
