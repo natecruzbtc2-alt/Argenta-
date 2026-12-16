@@ -260,3 +260,35 @@ test('customer cannot create a bank account or opening balance', async () => {
     createdAt: serverTimestamp()
   }));
 });
+
+
+test('customer cannot read another customer profile', async () => {
+  await seed();
+  await assertFails(getDoc(doc(customer('alice'), 'customerProfiles/bob')));
+});
+
+test('customer cannot read administrator audit records', async () => {
+  await seed();
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'adminAuditLog/private-event'), {
+      actorUid: 'admin', action: 'test'
+    });
+  });
+  await assertFails(getDoc(doc(customer('alice'), 'adminAuditLog/private-event')));
+});
+
+test('unverified account cannot use an enabled administrator allowlist entry', async () => {
+  await seed();
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'adminUsers/admin-one'), { enabled: true });
+  });
+  const unverifiedAdmin = testEnv.authenticatedContext('admin-one', { email_verified: false }).firestore();
+  await assertFails(getDoc(doc(unverifiedAdmin, 'adminAuditLog/private-event')));
+});
+
+test('customer cannot write administrator audit records', async () => {
+  await seed();
+  await assertFails(setDoc(doc(customer('alice'), 'adminAuditLog/fake-event'), {
+    actorUid: 'alice', action: 'forged'
+  }));
+});
