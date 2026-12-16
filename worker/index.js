@@ -83,7 +83,7 @@ export default {
     if (!env.RESEND_API_KEY || !env.FIREBASE_API_KEY || !env.FIREBASE_PROJECT_ID) return json({ error: "Worker configuration is incomplete." }, 503, headers);
     try {
       const url = new URL(request.url);
-      const match = url.pathname.match(/^\/withdrawals\/([^/]+)\/(approve|reject)$/);
+      const match = url.pathname.match(/^\/withdrawals\/([^/]+)\/(approve|reject|notify-created)$/);
       if (!match) return json({ error: "Route not found." }, 404, headers);
       const [, id, action] = match;
       if (!/^[A-Za-z0-9_-]{1,150}$/.test(id)) return json({ error: "Invalid withdrawal reference." }, 400, headers);
