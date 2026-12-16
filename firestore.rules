@@ -285,12 +285,12 @@ service cloud.firestore {
           'approvedBy', 'approvedByEmail', 'approvedAt', 'activatedAt',
           'depositEnabled', 'custodyVerified'
         ])
-        && destinationId == request.resource.data.networkCode
-        && request.resource.data.networkCode in ['btc-bitcoin', 'eth-ethereum', 'usdt-ethereum', 'sol-solana']
+        && destinationId == request.resource.data.get('networkCode', '')
+        && request.resource.data.get('networkCode', '') in ['btc-bitcoin', 'eth-ethereum', 'usdt-ethereum', 'sol-solana']
         && request.resource.data.address is string
         && request.resource.data.address.size() >= 26
         && request.resource.data.address.size() <= 90
-        && validCryptoDestinationAddress(request.resource.data.networkCode, request.resource.data.address)
+        && validCryptoDestinationAddress(request.resource.data.get('networkCode', ''), request.resource.data.get('address', ''))
         && request.resource.data.status == 'pending_approval'
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt is timestamp
@@ -327,9 +327,9 @@ service cloud.firestore {
           && request.resource.data.depositEnabled == false
           && request.resource.data.custodyVerified == false
           && validCryptoDestinationAddress(request.resource.data.networkCode, request.resource.data.address)
-          && request.resource.data.networkCode == resource.data.networkCode
-          && request.resource.data.asset == resource.data.asset
-          && request.resource.data.network == resource.data.network
+          && request.resource.data.get('networkCode', '') == resource.data.get('networkCode', '')
+          && request.resource.data.get('asset', '') == resource.data.get('asset', '')
+          && request.resource.data.get('network', '') == resource.data.get('network', '')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'address', 'label', 'status', 'createdBy', 'createdByEmail',
             'createdAt', 'rotationHours', 'approvedBy', 'approvedByEmail',
