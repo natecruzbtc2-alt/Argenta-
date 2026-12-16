@@ -7,6 +7,7 @@ import WithdrawalAdmin from './WithdrawalAdmin';
 import AdminDeposits from './AdminDeposits';
 import AdminCryptoWallets from '../crypto/AdminCryptoWallets.jsx';
 import SupportAdmin from './SupportAdmin.jsx';
+import {AdminPayments,AdminCards,AdminAudit} from './AdminServiceModules.jsx';
 const label=s=>String(s||'unknown').replaceAll('_',' ');
 const date=v=>v?.toDate?v.toDate().toLocaleString():'—';
 export default function AdminPanel({user,onExit}){
@@ -24,10 +25,10 @@ export default function AdminPanel({user,onExit}){
  {!loading&&tab==='test-ledger'&&<AdminDeposits customers={customers} user={user}/>}
  {!loading&&tab==='deposits'&&<div className="admin-box"><h3>Provider deposit operations</h3><p>No banking or payment provider is connected for live customer deposits. This area is reserved for provider-confirmed deposit events, reconciliation, exceptions and audit history.</p><b className="test-pill">LIVE DEPOSIT PROVIDER NOT CONNECTED</b></div>}
  {!loading&&tab==='applications'&&<div className="admin-box"><h3>Onboarding review</h3>{apps.map(a=><div className="admin-application" key={a.id}><div><small>{a.countryCode} · {a.customerType}</small><b>{a.legalName||'Applicant'}</b><small>{a.userId}</small><em>{label(a.status)}</em></div>{a.status==='submitted'&&<div><button disabled={busy} onClick={()=>review(a,'approved')}><CheckCircle2 size={14}/> Approve</button><button className="danger" disabled={busy} onClick={()=>review(a,'rejected')}><Ban size={14}/> Reject</button></div>}</div>)}</div>}
- {!loading&&tab==='payments'&&<div className="admin-box"><h3>Payment oversight</h3><p>No live payment rail is connected. Provider payment instructions, signed status events, settlement and reconciliation will be shown here after a verified integration.</p><b className="test-pill">PAYMENT PROVIDER NOT CONNECTED</b></div>}
+ {!loading&&tab==='payments'&&<AdminPayments/>}
  {!loading&&tab==='crypto'&&<AdminCryptoWallets user={user} />}
- {!loading&&tab==='cards'&&<div className="admin-box"><h3>Virtual card issuance</h3><p>No card issuer is connected to InteNegra yet. No customer has an issued virtual card, and no payment card number, expiry date or security code can be generated here.</p><b className="test-pill">NOT ISSUED</b></div>}{!loading&&tab==='withdrawals'&&<WithdrawalAdmin/>}
+ {!loading&&tab==='cards'&&<AdminCards/>}{!loading&&tab==='withdrawals'&&<WithdrawalAdmin/>}
  {!loading&&tab==='support'&&<SupportAdmin user={user}/>}
- {!loading&&tab==='audit'&&<div className="admin-box"><h3>Administrator audit trail</h3>{events.map(e=><div className="admin-audit" key={e.id}><span><b>{label(e.action)}</b><small>{e.actorEmail||e.actorUid} · {date(e.createdAt)}</small></span><code>{JSON.stringify(e.details||{})}</code></div>)}</div>}
+ {!loading&&tab==='audit'&&<AdminAudit events={events} date={date} label={label}/ >}
  <footer>INTENEGRA OPERATIONS · VIRTUAL CARD ISSUANCE NOT CONNECTED</footer></section></main>
 }
