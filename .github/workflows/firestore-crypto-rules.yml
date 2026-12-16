@@ -19,7 +19,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npm install --no-save --package-lock=false @firebase/rules-unit-testing
       - name: Run Firestore crypto custody rules tests
         run: npx --yes firebase-tools emulators:exec --project demo-intenegra-crypto-rules --only firestore "node --test tests/crypto-deposit-rules.test.mjs"
