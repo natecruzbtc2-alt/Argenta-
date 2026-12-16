@@ -462,3 +462,5 @@
 
 /* Dashboard route is a concise overview; dedicated sections live on their own routes. */
 .dashboard-content[data-active-section='overview'] > .dashboard-section { display:none !important; }
+
+.verification-secondary{display:block;width:100%;margin-top:11px;padding:12px;border:1px solid #e1e8e2;border-radius:6px;background:#fff;color:#365b45;font-size:10px;font-weight:700}.verification-secondary:hover{background:#f5f9f5}.verification-secondary:disabled{opacity:.6;cursor:wait}
