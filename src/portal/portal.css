@@ -484,3 +484,15 @@
 }
 @media(max-width:390px){.bank-dashboard-page .mobile-menu-toggle{padding:0 10px}.bank-dashboard-page .mobile-menu-toggle span{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.bank-dashboard-page .dashboard-sidebar{transition:none}}
+
+
+/* Mobile recovery: keep primary customer destinations visible even when the drawer is closed. */
+.mobile-quick-nav{display:none}
+@media(max-width:700px){
+ .bank-dashboard-page .mobile-quick-nav{position:fixed;z-index:1100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dce5dc;box-shadow:0 -8px 25px #122b1a18}
+ .bank-dashboard-page .mobile-quick-nav a{display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 4px;border-radius:5px;color:#506356;font-size:10px;font-weight:700;white-space:nowrap}
+ .bank-dashboard-page .mobile-quick-nav a.active{background:#1c422d;color:#f5f7ef}
+ .bank-dashboard-page .dashboard-shell{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+ .bank-dashboard-page .mobile-menu-toggle{position:relative;z-index:3;min-width:78px}
+ .bank-dashboard-page .dashboard-sidebar{z-index:1201}
+}
