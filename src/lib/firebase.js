@@ -19,7 +19,7 @@ export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean)
 export const app = isFirebaseConfigured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
 const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY;
 // Configure a reCAPTCHA v3 App Check provider by setting the public site key at build time.
-// Firebase Console enforcement must also be enabled for Firestore and Authentication.
+// Firebase Console enforcement must also be enabled for Firestore after valid traffic is verified.
 export const appCheck = app && appCheckSiteKey
   ? initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true })
   : null;
