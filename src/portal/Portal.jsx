@@ -112,7 +112,19 @@ export default function Portal() {
       const enabled=admin.exists() && admin.data().enabled===true;
       setIsAdmin(enabled);
       setRoleCheckReady(true);
-      // Customer sessions do not need administrator-role diagnostics.
+      // Ensure the deterministic EUR practice account exists before the
+      // dashboard reads the customer's account list. This also repairs
+      // accounts missed by an earlier registration/sign-in race.
+      if (!enabled) {
+        try {
+          await ensureDefaultEurAccount(session.uid);
+        } catch (accountProvisionError) {
+          if (alive) {
+            console.error('EUR practice account provisioning failed:', accountProvisionError);
+            setMessage(`EUR practice account could not be created: ${accountProvisionError.code || accountProvisionError.message}`);
+          }
+        }
+      }
     } catch(adminError) {
       if(alive){console.error('Administrator role lookup failed:',adminError);setIsAdmin(false);setRoleCheckReady(true);setMessage('We could not verify all account permissions. Please refresh or contact support if this continues.');}
     }
