@@ -31,4 +31,6 @@ export const api = {
   accounts: () => request('/accounts'),
   transactions: () => request('/transactions'),
   onboarding: (application) => request('/onboarding', json('POST', application)),
+  adminOnboarding: (status) => request(`/admin/onboarding${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+  reviewOnboarding: (id, decision, note) => request(`/admin/onboarding/${encodeURIComponent(id)}/${decision}`, json('POST', note ? { note } : {})),
 };
