@@ -260,7 +260,14 @@ service cloud.firestore {
     function validCryptoDestinationAddress(networkCode, address) {
       return (
         (networkCode == 'eth-ethereum' || networkCode == 'usdt-ethereum')
-        && address.matches('^0x[a-fA-F0-9]{40}
+        && address.matches('^0x[a-fA-F0-9]{40}\\$')
+      ) || (
+        networkCode == 'btc-bitcoin'
+        && address.matches('^bc1[ac-hj-np-z02-9]{11,71}\\$')
+      ) || (
+        networkCode == 'sol-solana'
+        && address.matches('^[1-9A-HJ-NP-Za-km-z]{32,44}\\$')
+      );
     }
 
     match /cryptoWalletDestinations/{destinationId} {
