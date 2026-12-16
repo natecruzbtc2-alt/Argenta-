@@ -8,6 +8,7 @@ import '../brand-system.css';
 import AdminPanel from './AdminPanel';
 import WithdrawalPanel from './WithdrawalPanel';
 import CryptoZone from '../crypto/CryptoZone.jsx';
+import SupportPanel from './SupportPanel.jsx';
 
 export default function Portal() {
   const [session,setSession]=useState(null),[mode,setMode]=useState('signin');
@@ -102,5 +103,5 @@ export default function Portal() {
 <section className="dashboard-section" id="transactions"><div className="section-heading"><div><small className="eyebrow">ACTIVITY</small><h2>Transactions</h2></div><span>Customer activity</span></div><div className="data-panel"><div className="empty-state"><ArrowUpRight size={22}/><b>Transaction history</b><p>Provider-confirmed banking and crypto transactions will be listed here. No sample transactions are displayed.</p></div></div></section>
 <section className="dashboard-section" id="profile-settings"><div className="section-heading"><div><small className="eyebrow">YOUR DETAILS</small><h2>Profile & settings</h2></div></div><div className="data-panel"><div className="data-row"><span className="data-main"><b>{profile?.preferredName||profile?.legalName||'Customer profile'}</b><small>{session.email}</small></span><span className="status-tag">Signed in</span></div><div className="data-row"><span className="data-main"><b>Application status</b><small>Customer verification workflow</small></span><span className="status-tag">{profile?.onboardingStatus||'Not started'}</span></div></div></section>
 <section className="dashboard-section" id="security"><div className="section-heading"><div><small className="eyebrow">PROTECTION</small><h2>Security</h2></div></div><div className="data-panel"><div className="empty-state"><ShieldCheck size={22}/><b>Secure account access</b><p>Authentication is provided through Firebase. Additional session management, customer MFA and security-event history remain part of the security implementation.</p></div></div></section>
-<section className="dashboard-section" id="support"><div className="section-heading"><div><small className="eyebrow">HELP & ASSISTANCE</small><h2>Support</h2></div></div><div className="data-panel"><div className="empty-state"><AlertCircle size={22}/><b>InteNegra customer support</b><p>Use the public Contact & Support page for current enquiry information. A dedicated authenticated support workflow is part of the platform build.</p><a href="/contact">Contact InteNegra →</a></div></div></section></div></section><footer className="portal-footer">INTENEGRA · INTENEGRA <span>Customer portal · Financial services subject to authorisation and operational controls.</span></footer></main>;
+<section className="dashboard-section" id="support"><SupportPanel user={session}/></section></div></section><footer className="portal-footer">INTENEGRA · INTENEGRA <span>Customer portal · Financial services subject to authorisation and operational controls.</span></footer></main>;
 }
