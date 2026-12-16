@@ -1,0 +1,649 @@
+import express from 'express';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import pg from 'pg';
+import dotenv from 'dotenv';
+import {
+  randomBytes,
+  createHash,
+  scrypt as scryptCallback,
+  timingSafeEqual
+} from 'node:crypto';
+import { promisify } from 'node:util';
+
+dotenv.config({ path: 'server/.env' });
+
+const scrypt = promisify(scryptCallback);
+const app = express();
+app.set('trust proxy', 'loopback');
+const PORT = Number(process.env.API_PORT || 3000);
+const SESSION_DAYS = 7;
+const SESSION_COOKIE = 'intenegra_session';
+
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000
+});
+
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(express.json({ limit: '20kb' }));
+
+app.use((req, _res, next) => {
+  req.cookies = Object.create(null);
+  const header = req.headers.cookie || '';
+
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator < 1) continue;
+
+    const name = part.slice(0, separator).trim();
+    const value = part.slice(separator + 1).trim();
+
+    try {
+      req.cookies[name] = decodeURIComponent(value);
+    } catch {
+      // Ignore malformed cookie values.
+    }
+  }
+
+  next();
+});
+
+app.use(rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false
+}));
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false
+});
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.COOKIE_SECURE === 'true',
+  sameSite: 'strict',
+  path: '/api'
+};
+
+function hashToken(token) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+async function hashPassword(password) {
+  const salt = randomBytes(16);
+  const N = 16384;
+  const r = 8;
+  const p = 1;
+  const derived = await scrypt(password, salt, 64, {
+    N, r, p, maxmem: 64 * 1024 * 1024
+  });
+
+  return `scrypt$${N}$${r}$${p}$${salt.toString('hex')}$${Buffer.from(derived).toString('hex')}`;
+}
+
+async function verifyPassword(password, stored) {
+  try {
+    const [algorithm, nText, rText, pText, saltHex, hashHex] = stored.split('$');
+    if (algorithm !== 'scrypt' || !nText || !rText || !pText || !saltHex || !hashHex) {
+      return false;
+    }
+
+    const N = Number(nText);
+    const r = Number(rText);
+    const p = Number(pText);
+    const expected = Buffer.from(hashHex, 'hex');
+    const salt = Buffer.from(saltHex, 'hex');
+
+    if (!Number.isSafeInteger(N) || N < 16384 || N > 262144 ||
+        !Number.isSafeInteger(r) || r < 1 || r > 16 ||
+        !Number.isSafeInteger(p) || p < 1 || p > 4 ||
+        expected.length !== 64 || salt.length !== 16) {
+      return false;
+    }
+
+    const actual = Buffer.from(await scrypt(password, salt, expected.length, {
+      N, r, p, maxmem: 128 * 1024 * 1024
+    }));
+
+    return timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
+function setSessionCookie(res, token) {
+  res.cookie(SESSION_COOKIE, token, {
+    ...cookieOptions,
+    maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000
+  });
+}
+
+function clearSessionCookie(res) {
+  res.clearCookie(SESSION_COOKIE, cookieOptions);
+}
+
+// Browser writes must come from the same origin as the staging/API host.
+// Requests without an Origin header (for example, command-line health checks)
+// are allowed; the session cookie is still HttpOnly and SameSite=Strict.
+app.use('/api', (req, res, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    return next();
+  }
+
+  const origin = req.get('origin');
+  if (!origin) return next();
+
+  try {
+    if (new URL(origin).host !== req.get('host')) {
+      return res.status(403).json({ error: 'Request origin not allowed' });
+    }
+  } catch {
+    return res.status(403).json({ error: 'Invalid request origin' });
+  }
+
+  next();
+});
+
+async function requireAuth(req, res, next) {
+  const token = req.cookies?.[SESSION_COOKIE];
+
+  if (!token || typeof token !== 'string' || token.length > 200) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT
+         u.id, u.email, u.preferred_name, u.email_verified_at, u.status,
+         s.id AS session_id,
+         COALESCE(a.enabled, FALSE) AS is_admin
+       FROM user_sessions s
+       JOIN users u ON u.id = s.user_id
+       LEFT JOIN admin_users a ON a.user_id = u.id
+       WHERE s.token_hash = $1
+         AND s.revoked_at IS NULL
+         AND s.expires_at > NOW()
+         AND u.status = 'active'
+       LIMIT 1`,
+      [hashToken(token)]
+    );
+
+    if (result.rowCount !== 1) {
+      clearSessionCookie(res);
+      return res.status(401).json({ error: 'Session expired or invalid' });
+    }
+
+    req.user = result.rows[0];
+
+    await pool.query(
+      'UPDATE user_sessions SET last_seen_at = NOW() WHERE id = $1',
+      [req.user.session_id]
+    );
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function createSession(userId, res) {
+  const token = randomBytes(32).toString('base64url');
+  const tokenHash = hashToken(token);
+
+  await pool.query(
+    `INSERT INTO user_sessions (user_id, token_hash, expires_at)
+     VALUES ($1, $2, NOW() + ($3 * INTERVAL '1 day'))`,
+    [userId, tokenHash, SESSION_DAYS]
+  );
+
+  setSessionCookie(res, token);
+}
+
+function publicUser(user) {
+  return {
+    id: user.id,
+    email: user.email,
+    preferredName: user.preferred_name,
+    emailVerified: Boolean(user.email_verified_at),
+    isAdmin: Boolean(user.is_admin)
+  };
+}
+
+app.get('/api/health', async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ status: 'ok', api: 'online', database: 'connected' });
+  } catch {
+    res.status(503).json({ status: 'error', api: 'online', database: 'unavailable' });
+  }
+});
+
+app.post('/api/auth/register', authLimiter, async (req, res, next) => {
+  const email = typeof req.body?.email === 'string'
+    ? req.body.email.trim().toLowerCase()
+    : '';
+  const password = typeof req.body?.password === 'string'
+    ? req.body.password
+    : '';
+  const preferredName = typeof req.body?.preferredName === 'string'
+    ? req.body.preferredName.trim()
+    : '';
+
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
+  }
+
+  if (password.length < 12 || password.length > 128) {
+    return res.status(400).json({ error: 'Password must be between 12 and 128 characters' });
+  }
+
+  if (preferredName.length > 80) {
+    return res.status(400).json({ error: 'Name must be 80 characters or fewer' });
+  }
+
+  let client;
+  try {
+    const passwordHash = await hashPassword(password);
+    client = await pool.connect();
+    await client.query('BEGIN');
+
+    const inserted = await client.query(
+      `INSERT INTO users (email, password_hash, preferred_name)
+       VALUES ($1, $2, $3)
+       RETURNING id, email, preferred_name, email_verified_at`,
+      [email, passwordHash, preferredName]
+    );
+
+    const user = inserted.rows[0];
+
+    await client.query(
+      'INSERT INTO customer_profiles (user_id) VALUES ($1)',
+      [user.id]
+    );
+
+    await client.query('COMMIT');
+    await createSession(user.id, res);
+
+    res.status(201).json({
+      user: publicUser({ ...user, is_admin: false }),
+      message: 'Account created. Email verification has not yet been configured.'
+    });
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'An account with that email already exists' });
+    }
+    next(error);
+  } finally {
+    client?.release();
+  }
+});
+
+app.post('/api/auth/login', authLimiter, async (req, res, next) => {
+  const email = typeof req.body?.email === 'string'
+    ? req.body.email.trim().toLowerCase()
+    : '';
+  const password = typeof req.body?.password === 'string'
+    ? req.body.password
+    : '';
+
+  if (!email || !password || email.length > 254 || password.length > 128) {
+    return res.status(400).json({ error: 'Enter your email and password' });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT id, email, password_hash, preferred_name, email_verified_at, status
+       FROM users
+       WHERE lower(email) = $1
+       LIMIT 1`,
+      [email]
+    );
+
+    const user = result.rows[0];
+    const valid = user?.password_hash
+      ? await verifyPassword(password, user.password_hash)
+      : false;
+
+    if (!user || !valid || user.status !== 'active') {
+      return res.status(401).json({ error: 'Email or password is incorrect' });
+    }
+
+    await createSession(user.id, res);
+
+    const admin = await pool.query(
+      'SELECT enabled FROM admin_users WHERE user_id = $1',
+      [user.id]
+    );
+
+    res.json({
+      user: publicUser({ ...user, is_admin: admin.rows[0]?.enabled === true })
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/auth/logout', async (req, res, next) => {
+  try {
+    const token = req.cookies?.[SESSION_COOKIE];
+
+    if (token && typeof token === 'string' && token.length <= 200) {
+      await pool.query(
+        'UPDATE user_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL',
+        [hashToken(token)]
+      );
+    }
+
+    clearSessionCookie(res);
+    res.json({ status: 'signed_out' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  res.json({ user: publicUser(req.user) });
+});
+
+app.get('/api/profile', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         u.id, u.email, u.preferred_name, u.email_verified_at,
+         p.legal_name, p.country_code, p.onboarding_status
+       FROM users u
+       JOIN customer_profiles p ON p.user_id = u.id
+       WHERE u.id = $1`,
+      [req.user.id]
+    );
+
+    if (result.rowCount !== 1) {
+      return res.status(404).json({ error: 'Profile not found' });
+    }
+
+    const profile = result.rows[0];
+    res.json({
+      profile: {
+        id: profile.id,
+        email: profile.email,
+        preferredName: profile.preferred_name,
+        emailVerified: Boolean(profile.email_verified_at),
+        legalName: profile.legal_name,
+        countryCode: profile.country_code,
+        onboardingStatus: profile.onboarding_status
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.patch('/api/profile', requireAuth, async (req, res, next) => {
+  const preferredName = req.body?.preferredName;
+  const legalName = req.body?.legalName;
+  const countryCode = req.body?.countryCode;
+
+  if (preferredName !== undefined &&
+      (typeof preferredName !== 'string' || preferredName.trim().length > 80)) {
+    return res.status(400).json({ error: 'Invalid preferred name' });
+  }
+
+  if (legalName !== undefined &&
+      (typeof legalName !== 'string' || legalName.trim().length > 160)) {
+    return res.status(400).json({ error: 'Invalid legal name' });
+  }
+
+  if (countryCode !== undefined &&
+      (typeof countryCode !== 'string' || !/^[A-Za-z]{2}$/.test(countryCode))) {
+    return res.status(400).json({ error: 'Country code must contain two letters' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    if (preferredName !== undefined) {
+      await client.query(
+        'UPDATE users SET preferred_name = $1, updated_at = NOW() WHERE id = $2',
+        [preferredName.trim(), req.user.id]
+      );
+    }
+
+    if (legalName !== undefined || countryCode !== undefined) {
+      await client.query(
+        `UPDATE customer_profiles
+         SET legal_name = COALESCE($1, legal_name),
+             country_code = COALESCE($2, country_code),
+             updated_at = NOW()
+         WHERE user_id = $3`,
+        [
+          legalName === undefined ? null : legalName.trim(),
+          countryCode === undefined ? null : countryCode.toUpperCase(),
+          req.user.id
+        ]
+      );
+    }
+
+    await client.query('COMMIT');
+    res.json({ status: 'updated' });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally {
+    client.release();
+  }
+});
+
+
+app.get('/api/onboarding', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, legal_name, country_code, customer_type,
+              status, created_at, updated_at
+       FROM onboarding_applications
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [req.user.id]
+    );
+
+    res.json({ application: result.rows[0] || null });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/onboarding', requireAuth, async (req, res, next) => {
+  const legalName = req.body?.legalName;
+  const countryCode = req.body?.countryCode;
+  const customerType = req.body?.customerType;
+
+  if (typeof legalName !== 'string' ||
+      legalName.trim().length < 2 ||
+      legalName.trim().length > 160) {
+    return res.status(400).json({ error: 'Legal name must be between 2 and 160 characters' });
+  }
+
+  if (typeof countryCode !== 'string' ||
+      !/^[A-Za-z]{2}$/.test(countryCode)) {
+    return res.status(400).json({ error: 'Country code must contain two letters' });
+  }
+
+  if (!['individual', 'business'].includes(customerType)) {
+    return res.status(400).json({ error: 'Customer type must be individual or business' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // Lock this customer's profile to prevent concurrent duplicate submissions.
+    const profile = await client.query(
+      `SELECT user_id
+       FROM customer_profiles
+       WHERE user_id = $1
+       FOR UPDATE`,
+      [req.user.id]
+    );
+
+    if (profile.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Customer profile not found' });
+    }
+
+    const existing = await client.query(
+      `SELECT id, status
+       FROM onboarding_applications
+       WHERE user_id = $1
+         AND status IN ('submitted', 'in_review', 'approved')
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [req.user.id]
+    );
+
+    if (existing.rowCount > 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        error: 'An active or approved onboarding application already exists',
+        applicationStatus: existing.rows[0].status
+      });
+    }
+
+    const application = await client.query(
+      `INSERT INTO onboarding_applications
+         (user_id, legal_name, country_code, customer_type)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, legal_name, country_code, customer_type,
+                 status, created_at`,
+      [
+        req.user.id,
+        legalName.trim(),
+        countryCode.toUpperCase(),
+        customerType
+      ]
+    );
+
+    await client.query(
+      `UPDATE customer_profiles
+       SET legal_name = $1,
+           country_code = $2,
+           onboarding_status = 'submitted',
+           updated_at = NOW()
+       WHERE user_id = $3`,
+      [
+        legalName.trim(),
+        countryCode.toUpperCase(),
+        req.user.id
+      ]
+    );
+
+    await client.query('COMMIT');
+
+    return res.status(201).json({
+      status: 'submitted',
+      application: application.rows[0]
+    });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally {
+    client.release();
+  }
+});
+
+
+// Customer accounts: always scoped to the authenticated session.
+app.get('/api/accounts', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, account_reference, account_type, currency,
+              status, balance_minor, ledger_mode, is_real_funds,
+              created_at, updated_at
+       FROM bank_accounts
+       WHERE owner_user_id = $1
+       ORDER BY created_at DESC`,
+      [req.user.id]
+    );
+
+    res.json({
+      accounts: result.rows.map((account) => ({
+        id: account.id,
+        accountReference: account.account_reference,
+        accountType: account.account_type,
+        currency: account.currency.trim(),
+        status: account.status,
+        balanceMinor: account.balance_minor,
+        ledgerMode: account.ledger_mode,
+        isRealFunds: account.is_real_funds,
+        createdAt: account.created_at,
+        updatedAt: account.updated_at
+      }))
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Customer transaction history: never accepts a customer ID from the client.
+app.get('/api/transactions', requireAuth, async (req, res, next) => {
+  const requestedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(requestedLimit)
+    ? Math.min(Math.max(requestedLimit, 1), 100)
+    : 50;
+
+  try {
+    const result = await pool.query(
+      `SELECT id, account_id, type, direction, amount_minor,
+              currency, description, created_at, is_real_funds
+       FROM account_ledger
+       WHERE owner_uid = $1
+       ORDER BY created_at DESC
+       LIMIT $2`,
+      [req.user.id, limit]
+    );
+
+    res.json({
+      transactions: result.rows.map((transaction) => ({
+        id: transaction.id,
+        accountId: transaction.account_id,
+        type: transaction.type,
+        direction: transaction.direction,
+        amountMinor: transaction.amount_minor,
+        currency: transaction.currency.trim(),
+        description: transaction.description,
+        createdAt: transaction.created_at,
+        isRealFunds: transaction.is_real_funds
+      }))
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.use((error, _req, res, _next) => {
+  console.error('API request failed:', error.message);
+  res.status(500).json({ error: 'An internal server error occurred' });
+});
+
+const server = app.listen(PORT, '127.0.0.1', () => {
+  console.log(`InteNegra API listening on 127.0.0.1:${PORT}`);
+});
+
+async function shutdown() {
+  server.close();
+  await pool.end();
+  process.exit(0);
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
