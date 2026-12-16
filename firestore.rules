@@ -161,12 +161,24 @@ service cloud.firestore {
 
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
 
-      // Admin review metadata and email delivery metadata are deliberately separate.
-      // Approval records a review decision only; it does not settle or transfer funds.
-      allow update: if isAdmin()
+      // Customers may update only informational email-delivery metadata on their own
+      // unchanged request. This metadata never authorizes a withdrawal or ledger change.
+      allow update: if (
+        signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'emailStatus', 'emailSentAt', 'emailProviderId', 'emailError'
+        ])
+        && request.resource.data.emailStatus in ['sending', 'sent', 'failed']
+        && (!('emailSentAt' in request.resource.data) || request.resource.data.emailSentAt is string)
+        && (!('emailProviderId' in request.resource.data) || request.resource.data.emailProviderId is string)
+        && (!('emailError' in request.resource.data) || request.resource.data.emailError is string)
+      ) || (
+        isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'reviewedBy', 'reviewedAt', 'emailStatus',
-          'emailSentAt', 'emailProviderId'
+          'emailSentAt', 'emailProviderId', 'emailError'
         ])
         && (
           (
@@ -174,24 +186,19 @@ service cloud.firestore {
             && request.resource.data.status in ['approved', 'rejected']
             && request.resource.data.reviewedBy == request.auth.uid
             && request.resource.data.reviewedAt is timestamp
-            && (
-              (request.resource.data.status == 'approved'
-                && request.resource.data.emailStatus in ['sending', 'not_sent'])
-              || (request.resource.data.status == 'rejected'
-                && request.resource.data.emailStatus == resource.data.emailStatus)
-            )
+            && request.resource.data.emailStatus in ['sending', 'not_sent']
           )
           || (
-            resource.data.status == 'approved'
-            && request.resource.data.status == 'approved'
+            resource.data.status in ['approved', 'rejected']
+            && request.resource.data.status == resource.data.status
             && resource.data.emailStatus == 'sending'
             && request.resource.data.emailStatus in ['sent', 'failed']
-            && (
-              !('emailSentAt' in request.resource.data)
-              || request.resource.data.emailSentAt is timestamp
-            )
+            && (!('emailSentAt' in request.resource.data) || request.resource.data.emailSentAt is string)
+            && (!('emailProviderId' in request.resource.data) || request.resource.data.emailProviderId is string)
+            && (!('emailError' in request.resource.data) || request.resource.data.emailError is string)
           )
-        );
+        )
+      );
 
       allow delete: if false;
     }
