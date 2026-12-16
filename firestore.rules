@@ -71,7 +71,8 @@ service cloud.firestore {
     match /bankAccounts/{id} {
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
 
-      allow create: if isAdmin()
+      allow create: if (
+        isAdmin()
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'currency', 'accountReference', 'accountType', 'status',
           'balanceMinor', 'ledgerMode', 'isRealFunds', 'createdBy', 'createdAt'
@@ -84,7 +85,29 @@ service cloud.firestore {
         && request.resource.data.balanceMinor == 0
         && request.resource.data.ledgerMode == 'simulated'
         && request.resource.data.isRealFunds == false
-        && request.resource.data.createdBy == request.auth.uid;
+        && request.resource.data.createdBy == request.auth.uid
+      ) || (
+        owns(request.auth.uid)
+        && exists(/databases/$(database)/documents/customerProfiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/customerProfiles/$(request.auth.uid)).data.userId == request.auth.uid
+        && id == 'eur_' + request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'currency', 'accountReference', 'accountType', 'status',
+          'balanceMinor', 'ledgerMode', 'isRealFunds', 'createdBy', 'createdAt'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.currency == 'EUR'
+        && request.resource.data.accountReference is string
+        && request.resource.data.accountReference.size() >= 8
+        && request.resource.data.accountReference.size() <= 32
+        && request.resource.data.accountType == 'demo_balance'
+        && request.resource.data.status == 'active'
+        && request.resource.data.balanceMinor == 0
+        && request.resource.data.ledgerMode == 'simulated'
+        && request.resource.data.isRealFunds == false
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+      );
 
       // Only an enabled admin may adjust a simulated account. Live-money fields
       // and account ownership are immutable from the client.
