@@ -3,5 +3,6 @@ main = "worker/index.js"
 compatibility_date = "2026-12-14"
 
 [vars]
+FIREBASE_PROJECT_ID = "integra-58639"
 INTENEGRA_FROM_EMAIL = "InteNegra Notifications <support@vaultx-crypto.com>"
 INTENEGRA_SUPPORT_EMAIL = "support@vaultx-crypto.com"
