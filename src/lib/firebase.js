@@ -2,6 +2,7 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getFunctions } from 'firebase/functions';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 // Firebase web-app configuration for the InteNegra/Argenta project.
 // These values identify the Firebase web app; access is enforced by Auth and Firestore rules.
@@ -16,6 +17,12 @@ const firebaseConfig = {
 
 export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean);
 export const app = isFirebaseConfigured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
+const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY;
+// Configure a reCAPTCHA v3 App Check provider by setting the public site key at build time.
+// Firebase Console enforcement must also be enabled for Firestore after valid traffic is verified.
+export const appCheck = app && appCheckSiteKey
+  ? initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true })
+  : null;
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getFirestore(app) : null;
 export const walletFunctions = app ? getFunctions(app, 'europe-west2') : null;
