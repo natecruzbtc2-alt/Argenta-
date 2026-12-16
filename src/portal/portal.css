@@ -496,3 +496,18 @@
  .bank-dashboard-page .mobile-menu-toggle{position:relative;z-index:3;min-width:78px}
  .bank-dashboard-page .dashboard-sidebar{z-index:1201}
 }
+
+.btc-deposit-panel{margin-top:24px;padding:22px;border:1px solid var(--line,#dce5e2);border-radius:16px;background:var(--surface,#fff)}
+.btc-deposit-form{display:grid;gap:14px;max-width:640px}
+.btc-deposit-form p{margin:0;color:var(--muted,#64748b)}
+.btc-deposit-form label{display:grid;gap:7px;font-weight:600}
+.btc-deposit-form input{width:100%;min-width:0;padding:12px;border:1px solid var(--line,#cbd5e1);border-radius:9px;background:var(--surface,#fff);color:inherit}
+.btc-deposit-form button{justify-self:start;padding:11px 18px;border:0;border-radius:9px;background:var(--accent,#123f35);color:white;font-weight:700}
+.btc-deposit-form button:disabled{opacity:.6}
+.btc-deposit-history{margin-top:24px}
+.btc-deposit-history h4{margin:0 0 10px}
+.btc-deposit-history article{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line,#e2e8f0)}
+.btc-deposit-history article span:first-child{display:grid;gap:4px;min-width:0}
+.btc-deposit-history small{overflow-wrap:anywhere;color:var(--muted,#64748b)}
+.btc-deposit-status{font-size:12px;font-weight:700;text-align:right}
+.btc-deposit-status.pending_review{color:#946200}.btc-deposit-status.verified{color:#16734b}.btc-deposit-status.rejected{color:#b42318}
