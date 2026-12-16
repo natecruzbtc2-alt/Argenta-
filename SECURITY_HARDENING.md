@@ -4,7 +4,7 @@
 
 - Firebase Hosting sends baseline browser security headers (HSTS, nosniff, frame denial, referrer policy, permissions policy, and cross-origin opener policy).
 - Firestore administrator authorization now requires both an enabled server-provisioned `adminUsers/{uid}` entry and a verified Firebase email.
-- The web app can initialize Firebase App Check with a reCAPTCHA v3 site key supplied as `VITE_FIREBASE_APPCHECK_SITE_KEY`.
+- The web app initializes Firebase App Check with the reCAPTCHA Enterprise provider and a public site key supplied as `VITE_FIREBASE_APPCHECK_SITE_KEY` (with the production site key configured as a fallback).
 - Firestore rules tests cover cross-customer profile reads, audit-log confidentiality, unverified administrator access, and forged audit-log writes.
 
 ## Required console work (not performed by this code change)
@@ -14,8 +14,8 @@ These steps require an authorized project administrator in Google/Firebase Conso
 ### 1. Firebase App Check
 
 1. Open Firebase Console for project `integra-58639` and select App Check.
-2. Register the web app with the reCAPTCHA v3 provider and the exact production domain.
-3. Add the resulting **site key** as the build environment variable `VITE_FIREBASE_APPCHECK_SITE_KEY`. It is a public site key, not a secret.
+2. Create a **Web**, score-based reCAPTCHA Enterprise key in Google Cloud Fraud Defense for `integra-58639.web.app`; leave checkbox challenge off. Do not add `localhost` to the production key.
+3. Register the Firebase web app with the reCAPTCHA Enterprise provider and that same site key. The production public site key is configured in the app; an environment variable `VITE_FIREBASE_APPCHECK_SITE_KEY` can override it for another environment.
 4. Build and deploy the web app.
 5. Confirm valid App Check traffic in metrics before enforcing App Check for Cloud Firestore.
 6. Enforce only after legitimate production traffic is verified and a rollback plan exists.
