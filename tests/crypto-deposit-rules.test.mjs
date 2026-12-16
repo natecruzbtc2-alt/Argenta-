@@ -39,8 +39,9 @@ const networks = [
 ];
 
 function pendingDestination(network) {
+  const { id, ...fields } = network;
   return {
-    ...network,
+    ...fields,
     label: 'Test treasury',
     status: 'pending_approval',
     createdBy: 'submitter',
