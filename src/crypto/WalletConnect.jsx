@@ -45,12 +45,10 @@ export default function WalletConnect({compact=false}){
   return()=>window.removeEventListener('eip6963:announceProvider',announce);
  },[]);
  const refresh=useCallback(async(provider,kind,address)=>{
-  const [chainId,balance]=await Promise.all([
-   provider.request({method:'eth_chainId'}),
-   provider.request({method:'eth_getBalance',params:[address,'latest']})
-  ]);
+  const chainId=await provider.request({method:'eth_chainId'});
+  const balance=chainId==='0x1'?await provider.request({method:'eth_getBalance',params:[address,'latest']}):null;
   providerRef.current=provider;
-  setWallet({kind,address,chainId,balance:nativeBalance(balance)});
+  setWallet({kind,address,chainId,balance:balance===null?null:nativeBalance(balance)});
  },[]);
  const connect=async(kind)=>{
   setBusy(kind);setError('');
@@ -92,7 +90,7 @@ export default function WalletConnect({compact=false}){
  };
  return <section className={compact?'in-wallet-connect compact':'in-wallet-connect'}>
   <div className="in-wallet-connect-head"><span className="in-wallet-icon"><Wallet size={21}/></span><div><b>Connect your self-custody wallet</b><p>MetaMask or Trust Wallet only. Your keys stay in your wallet.</p></div></div>
-  {wallet?<div className="in-wallet-connected"><div><span className="in-wallet-connected-label"><ShieldCheck size={14}/> CONNECTED · {wallet.kind==='metamask'?'METAMASK':'TRUST WALLET'}</span><b>{shorten(wallet.address)}</b><small>{networks[wallet.chainId]||'Unsupported / unlisted network'} · {wallet.balance} ETH</small></div><div className="in-wallet-actions"><button type="button" onClick={copyAddress} aria-label="Copy wallet address"><Copy size={15}/></button><button type="button" onClick={disconnect} aria-label="Disconnect wallet"><LogOut size={15}/></button></div></div>:<div className="in-wallet-buttons"><button type="button" disabled={!!busy} onClick={()=>connect('metamask')}>{busy==='metamask'?'Connecting…':'Connect MetaMask'} <ExternalLink size={14}/></button><button type="button" disabled={!!busy} onClick={()=>connect('trustwallet')}>{busy==='trustwallet'?'Connecting…':'Connect Trust Wallet'} <ExternalLink size={14}/></button></div>}
+  {wallet?<div className="in-wallet-connected"><div><span className="in-wallet-connected-label"><ShieldCheck size={14}/> CONNECTED · {wallet.kind==='metamask'?'METAMASK':'TRUST WALLET'}</span><b>{shorten(wallet.address)}</b><small>{networks[wallet.chainId]||'Unsupported / unlisted network'} · {wallet.balance===null?'Balance unavailable on this network':wallet.balance+' ETH'}</small></div><div className="in-wallet-actions"><button type="button" onClick={copyAddress} aria-label="Copy wallet address"><Copy size={15}/></button><button type="button" onClick={disconnect} aria-label="Disconnect wallet"><LogOut size={15}/></button></div></div>:<div className="in-wallet-buttons"><button type="button" disabled={!!busy} onClick={()=>connect('metamask')}>{busy==='metamask'?'Connecting…':'Connect MetaMask'} <ExternalLink size={14}/></button><button type="button" disabled={!!busy} onClick={()=>connect('trustwallet')}>{busy==='trustwallet'?'Connecting…':'Connect Trust Wallet'} <ExternalLink size={14}/></button></div>}
   {error&&<p className="in-wallet-error" role="alert">{error}</p>}
   <p className="in-wallet-disclaimer">Connection reads your public Ethereum address, network and native ETH balance only. InteNegra never receives your recovery phrase or private keys. No transaction is sent by connecting.</p>
  </section>;
