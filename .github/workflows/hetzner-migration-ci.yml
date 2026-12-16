@@ -1,0 +1,31 @@
+name: Hetzner migration CI
+
+on:
+  push:
+    branches: ["staging/hetzner-api-migration"]
+  pull_request:
+    branches: ["staging/hetzner-api-migration"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hetzner-migration-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Run tests
+        run: npm test
+      - name: Build frontend
+        run: npm run build
