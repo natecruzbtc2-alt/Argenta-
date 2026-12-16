@@ -83,7 +83,7 @@ export default {
     if (!env.RESEND_API_KEY || !env.FIREBASE_API_KEY || !env.FIREBASE_PROJECT_ID) return json({ error: "Worker configuration is incomplete." }, 503, headers);
     try {
       const url = new URL(request.url);
-      const match = url.pathname.match(/^\/withdrawals\/([^/]+)\/(approve|reject|notify-created)$/);
+      const match = url.pathname.match(/^\/withdrawals\/([^/]+)\/(approve|reject|notify-created|retry-approval-email)$/);
       if (!match) return json({ error: "Route not found." }, 404, headers);
       const [, id, action] = match;
       if (!/^[A-Za-z0-9_-]{1,150}$/.test(id)) return json({ error: "Invalid withdrawal reference." }, 400, headers);
@@ -115,6 +115,22 @@ export default {
       if (decode(adminDoc).enabled !== true) return json({ error: "Administrator access required." }, 403, headers);
       const current = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
       const data = decode(current);
+      if (action === "retry-approval-email") {
+        if (data.status !== "approved") return json({ error: "Only an already-approved withdrawal can use email-only retry.", status: data.status }, 409, headers);
+        if (data.emailStatus !== "failed") return json({ error: "Email retry is available only when the previous email status is failed.", emailStatus: data.emailStatus || "not_sent" }, 409, headers);
+        await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sending" }, current.updateTime);
+        try {
+          const recipient = await customerEmail(data.ownerUid, env);
+          const emailId = await sendApprovalEmail(env, recipient, data, id);
+          const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
+          await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId, emailError: "" }, latest.updateTime);
+          return json({ ok: true, status: "approved", emailSent: true, emailProviderId: emailId }, 200, headers);
+        } catch (emailError) {
+          const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID).catch(() => null);
+          if (latest?.updateTime) await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "failed", emailError: emailError.message.slice(0, 300) }, latest.updateTime).catch(() => {});
+          return json({ ok: true, status: "approved", emailSent: false, emailError: emailError.message }, 200, headers);
+        }
+      }
       if (data.status !== "pending") return json({ error: "This withdrawal is no longer pending.", status: data.status }, 409, headers);
       if (action === "reject") {
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "rejected", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
