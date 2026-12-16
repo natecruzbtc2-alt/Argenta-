@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, addDoc, query, where, limit, serverTimestamp, setDoc, updateDoc, runTransaction } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { ShieldCheck, ArrowRight, LogOut, Wallet, CreditCard, ArrowUpRight, AlertCircle, Building2, ArrowDownToLine, Eye, Menu, X } from 'lucide-react';
@@ -140,10 +140,9 @@ export default function Portal() {
       const credential=await createUserWithEmailAndPassword(auth,email,password);
       await setDoc(doc(db,'customerProfiles',credential.user.uid),{userId:credential.user.uid,email:credential.user.email,preferredName:name,onboardingStatus:'not_started',createdAt:serverTimestamp()});
       await ensureDefaultEurAccount(credential.user.uid);
-      await sendEmailVerification(credential.user);
-      setMessage('Account created. Check your email to verify your address. Account approval is a separate process.');
-      setMode('signin');
-      await signOut(auth);
+      // Keep the newly registered customer signed in. Email verification is not
+      // an account-unlock or dashboard-access requirement; notifications run separately.
+      setMessage('Your InteNegra access is ready. Your EUR practice account has been created with a zero balance.');
     } else {const credential=await signInWithEmailAndPassword(auth,email,password);await ensureDefaultEurAccount(credential.user.uid);}
   }catch(err){setMessage(err.message)}finally{setBusy(false)}}
   async function googleSubmit(){
