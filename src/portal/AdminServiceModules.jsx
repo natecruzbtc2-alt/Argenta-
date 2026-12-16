@@ -1,5 +1,5 @@
 import React from 'react';
-import {ArrowLeftRight,CreditCard,History,ShieldCheck} from 'lucide-react';
+import {ArrowLeftRight,CreditCard,History,ShieldCheck,Search,CheckCircle2,Ban} from 'lucide-react';
 import './admin.css';
 
 export function AdminPayments(){
@@ -20,5 +20,20 @@ export function AdminAudit({events=[],date,label}){
  return <section className="admin-box" aria-labelledby="admin-audit-title">
   <h3 id="admin-audit-title"><History size={17}/> Administrator audit trail</h3>
   {events.length?events.map(e=><div className="admin-audit" key={e.id}><span><b>{label(e.action)}</b><small>{e.actorEmail||e.actorUid} · {date(e.createdAt)}</small></span><code>{JSON.stringify(e.details||{})}</code></div>):<p><ShieldCheck size={15}/> No administrator events have been recorded.</p>}
+ </section>;
+}
+
+export function AdminCustomerDirectory({customers=[],filtered=[],search,setSearch,label}){
+ return <section className="admin-box" aria-labelledby="customer-directory-title">
+  <h3 id="customer-directory-title">Customer directory</h3>
+  <div className="admin-search"><Search size={15}/><input placeholder="Search customer or email" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+  <div className="admin-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Country</th><th>Onboarding</th><th>UID</th></tr></thead><tbody>{filtered.map(c=><tr key={c.id}><td>{c.legalName||c.preferredName||'—'}</td><td>{c.email||'—'}</td><td>{c.countryCode||'—'}</td><td>{label(c.onboardingStatus)}</td><td>{c.id.slice(0,12)}…</td></tr>)}</tbody></table></div>
+  {!customers.length&&<p>No customer profiles have been created yet.</p>}
+ </section>;
+}
+export function AdminOnboardingReview({apps=[],busy,review,label}){
+ return <section className="admin-box" aria-labelledby="onboarding-review-title">
+  <h3 id="onboarding-review-title">Onboarding review</h3>
+  {apps.length?apps.map(a=><article className="admin-application" key={a.id}><div><small>{a.countryCode} · {a.customerType}</small><b>{a.legalName||'Applicant'}</b><small>{a.userId}</small><em>{label(a.status)}</em></div>{a.status==='submitted'&&<div><button disabled={busy} onClick={()=>review(a,'approved')}><CheckCircle2 size={14}/> Approve</button><button className="danger" disabled={busy} onClick={()=>review(a,'rejected')}><Ban size={14}/> Reject</button></div>}</article>):<p>No onboarding applications are awaiting review.</p>}
  </section>;
 }
