@@ -42,7 +42,7 @@ export default function CryptoZone({user}){
  };
  const copy=async(id,address)=>{try{await navigator.clipboard.writeText(address);setCopied(id);setTimeout(()=>setCopied(''),1800)}catch{setLoadError('Clipboard access was unavailable. Please copy the address manually.')}};
  return <div className="crypto-zone">
-  <div className="crypto-zone-intro"><span className="crypto-zone-mark">₿</span><div><small className="eyebrow">INTENEGRA / DIGITAL ASSETS</small><h2>Crypto Zone</h2><p>Network-specific information for Bitcoin, Ethereum and USDT on TRON. Deposits and withdrawals are not active.</p></div></div>
+  <div className="crypto-zone-intro"><span className="crypto-zone-mark">₿</span><div><small className="eyebrow">INTENEGRA / DIGITAL ASSETS</small><h2>Crypto Zone</h2><p>Network-specific information for Bitcoin, Ethereum and USDT on TRON. BTC transaction references can be submitted for manual review; blockchain deposit monitoring is not active.</p></div></div>
   <div className="crypto-safety-note"><ShieldCheck size={18}/><span><b>Self-custody first</b>Your wallet controls your keys and signs any wallet transaction. InteNegra never asks for recovery phrases or private keys.</span></div>
   <WalletConnect/>
   <div className="crypto-assets-heading"><div><small className="eyebrow">SUPPORTED NETWORKS</small><h3>Asset and network details</h3></div><span className="crypto-status-pill">CONFIGURATION ONLY</span></div>
@@ -56,7 +56,7 @@ export default function CryptoZone({user}){
   <section className="btc-deposit-panel">
    <div className="crypto-assets-heading"><div><small className="eyebrow">BITCOIN / CUSTOMER DEPOSITS</small><h3>Submit a BTC deposit reference</h3></div><span className="crypto-status-pill">MANUAL REVIEW</span></div>
    {destinations.some(x=>x.networkCode==='btc-bitcoin'&&x.status==='active')?<form className="btc-deposit-form" onSubmit={submitBtcDeposit}>
-    <p>Send only native BTC on the Bitcoin network to the approved address shown above. After sending, submit the transaction ID and amount below.</p>
+    <p>Do not send BTC to this address yet. InteNegra has not enabled deposit monitoring or verified operational custody. Submit a TXID here only if operations has specifically asked you to record an existing transaction.</p>
     <label>BTC amount<input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0.00100000" required/></label>
     <label>Bitcoin transaction ID (TXID)<input value={txid} onChange={e=>setTxid(e.target.value)} placeholder="64-character transaction hash" autoComplete="off" spellCheck="false" required maxLength={64}/></label>
     <button type="submit" disabled={submitting}>{submitting?'Submitting…':'Submit for review'}</button>
