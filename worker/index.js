@@ -43,6 +43,22 @@ async function customerEmail(uid, env) {
   if (!user?.email || user.emailVerified !== true) throw new Error("The customer must have a verified email address.");
   return user.email;
 }
+async function sendCustomerStatusEmail(env, recipient, request, id, status) {
+  const sender = String(env.INTENEGRA_FROM_EMAIL || "").trim();
+  const supportEmail = String(env.INTENEGRA_SUPPORT_EMAIL || "").trim();
+  if (!sender || !supportEmail || !env.RESEND_API_KEY) throw new Error("Email sender configuration is incomplete.");
+  const amount = (Number(request.amountMinor) / 100).toFixed(2);
+  const currency = String(request.currency || "EUR");
+  const destination = String(request.destinationLabel || "Your saved withdrawal destination").replace(/[<>]/g, "");
+  const content = status === "received"
+    ? { subject: "We received your InteNegra withdrawal request", heading: "Your request has been received.", intro: "Your withdrawal request is now recorded and is awaiting review. No funds have been transferred.", label: "REQUEST RECEIVED" }
+    : { subject: "Update on your InteNegra withdrawal request", heading: "Your withdrawal request was not approved.", intro: "The InteNegra operations team has rejected this withdrawal request. No funds have been transferred. Contact support if you need more information.", label: "REQUEST UPDATE" };
+  const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251f"><div style="background:#123d2b;padding:28px;color:white;font-size:22px;font-weight:bold">INTENEGRA</div><div style="padding:30px 24px"><p style="color:#26734d;font-weight:bold;letter-spacing:1px">${content.label}</p><h1 style="font-size:25px">${content.heading}</h1><p>${content.intro}</p><div style="background:#f4f7f4;padding:18px;border-radius:8px"><p><b>Amount:</b> ${amount} ${currency}</p><p><b>Destination:</b> ${destination}</p><p><b>Reference:</b> ${id}</p></div><p style="font-size:12px;color:#77847b">Questions? Contact ${supportEmail.replace(/[<>]/g, "")}.</p></div></div>`;
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: sender, to: [recipient], subject: content.subject, html }) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.message || "Resend could not send the customer notification.");
+  return data.id || "";
+}
 async function sendApprovalEmail(env, recipient, request, id) {
   const sender = String(env.INTENEGRA_FROM_EMAIL || "").trim();
   const supportEmail = String(env.INTENEGRA_SUPPORT_EMAIL || "").trim();
@@ -67,7 +83,7 @@ export default {
     if (!env.RESEND_API_KEY || !env.FIREBASE_API_KEY || !env.FIREBASE_PROJECT_ID) return json({ error: "Worker configuration is incomplete." }, 503, headers);
     try {
       const url = new URL(request.url);
-      const match = url.pathname.match(/^\/withdrawals\/([^/]+)\/(approve|reject)$/);
+      const match = url.pathname.match(/^\/withdrawals\/([^/]+)\/(approve|reject|notify-created)$/);
       if (!match) return json({ error: "Route not found." }, 404, headers);
       const [, id, action] = match;
       if (!/^[A-Za-z0-9_-]{1,150}$/.test(id)) return json({ error: "Invalid withdrawal reference." }, 400, headers);
@@ -75,15 +91,44 @@ export default {
       const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
       if (!token) return json({ error: "Sign-in required." }, 401, headers);
       const user = await identify(token, env);
+      const path = `withdrawalRequests/${id}`;
+      if (action === "notify-created") {
+        const current = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
+        const data = decode(current);
+        if (data.ownerUid !== user.localId) return json({ error: "You cannot access this withdrawal request." }, 403, headers);
+        if (data.status !== "pending") return json({ error: "Only pending requests can receive a submission notification." }, 409, headers);
+        if (data.emailStatus === "sent" || data.emailStatus === "sending") return json({ ok: true, emailSent: data.emailStatus === "sent", duplicate: true }, 200, headers);
+        await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sending" }, current.updateTime);
+        try {
+          const recipient = await customerEmail(data.ownerUid, env);
+          const emailId = await sendCustomerStatusEmail(env, recipient, data, id, "received");
+          const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
+          await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId }, latest.updateTime);
+          return json({ ok: true, emailSent: true }, 200, headers);
+        } catch (emailError) {
+          const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID).catch(() => null);
+          if (latest?.updateTime) await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "failed", emailError: emailError.message.slice(0, 300) }, latest.updateTime).catch(() => {});
+          return json({ ok: true, emailSent: false, emailError: emailError.message }, 200, headers);
+        }
+      }
       const adminDoc = await fbGet(`adminUsers/${user.localId}`, token, env.FIREBASE_PROJECT_ID);
       if (decode(adminDoc).enabled !== true) return json({ error: "Administrator access required." }, 403, headers);
-      const path = `withdrawalRequests/${id}`;
       const current = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
       const data = decode(current);
       if (data.status !== "pending") return json({ error: "This withdrawal is no longer pending.", status: data.status }, 409, headers);
       if (action === "reject") {
-        await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "rejected", reviewedBy: user.localId, reviewedAt: new Date().toISOString() }, current.updateTime);
-        return json({ ok: true, status: "rejected", emailSent: false }, 200, headers);
+        await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "rejected", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
+        try {
+          const recipient = await customerEmail(data.ownerUid, env);
+          const emailId = await sendCustomerStatusEmail(env, recipient, data, id, "rejected");
+          const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
+          await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId }, latest.updateTime);
+          return json({ ok: true, status: "rejected", emailSent: true }, 200, headers);
+        } catch (emailError) {
+          const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID).catch(() => null);
+          if (latest?.updateTime) await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "failed", emailError: emailError.message.slice(0, 300) }, latest.updateTime).catch(() => {});
+          return json({ ok: true, status: "rejected", emailSent: false, emailError: emailError.message }, 200, headers);
+        }
       }
       if (data.emailStatus && data.emailStatus !== "not_sent") return json({ error: "An approval email has already been started for this request." }, 409, headers);
       await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "approved", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
