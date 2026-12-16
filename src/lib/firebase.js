@@ -2,7 +2,7 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getFunctions } from 'firebase/functions';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 
 // Firebase web-app configuration for the InteNegra/Argenta project.
 // These values identify the Firebase web app; access is enforced by Auth and Firestore rules.
@@ -17,11 +17,12 @@ const firebaseConfig = {
 
 export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean);
 export const app = isFirebaseConfigured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
-const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY;
-// Configure a reCAPTCHA v3 App Check provider by setting the public site key at build time.
-// Firebase Console enforcement must also be enabled for Firestore after valid traffic is verified.
+const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY || '6LfLT0kuAAAAAEvHRCc8dfzF9Wnprm23lGgsOOwv';
+// reCAPTCHA Enterprise site keys are public. This initializes App Check before
+// Firebase services are used. Enable Firestore enforcement only after metrics
+// confirm legitimate production clients are receiving valid App Check tokens.
 export const appCheck = app && appCheckSiteKey
-  ? initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true })
+  ? initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true })
   : null;
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getFirestore(app) : null;
