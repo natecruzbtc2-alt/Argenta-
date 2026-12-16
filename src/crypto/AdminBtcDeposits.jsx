@@ -25,7 +25,7 @@ export default function AdminBtcDeposits({user}){
   finally{setBusy(false);}
  }
  return <div className="admin-btc-deposits">
-  <div className="admin-warning"><AlertTriangle size={15}/> Manual review queue only. Open the transaction in a Bitcoin explorer and independently check the receiving address, amount and confirmations. Marking verified records the review; it does not credit customer balances.</div>
+  <div className="admin-warning"><AlertTriangle size={15}/> Manual review queue only. Open the transaction in a Bitcoin explorer and independently check the receiving address, amount and confirmations. Marking reviewed records the admin check; it does not credit customer balances.</div>
   <div className="box-head"><div><h3>BTC deposit submissions</h3><p>{items.filter(x=>x.status==='pending_review').length} awaiting review</p></div><button className="refresh" onClick={()=>refresh()}><RefreshCw size={14}/> Refresh</button></div>
   {items.length?items.map(item=><article className="admin-btc-deposit-row" key={item.id}>
    <div><b>{btc(item.amountSats)} BTC · {item.status.replaceAll('_',' ')}</b><small>Customer UID: {item.ownerUid}</small><small>Submitted: {item.createdAt?.toDate?.().toLocaleString?.()||'—'}</small><code>{item.txid}</code><a href={'https://mempool.space/tx/'+item.txid} target="_blank" rel="noreferrer">Inspect on mempool.space <ExternalLink size={13}/></a><small>Destination: {item.depositAddress}</small>{item.reviewNote&&<small>{item.reviewNote}</small>}</div>
