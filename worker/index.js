@@ -130,7 +130,7 @@ export default {
           return json({ ok: true, status: "rejected", emailSent: false, emailError: emailError.message }, 200, headers);
         }
       }
-      if (data.emailStatus && data.emailStatus !== "not_sent") return json({ error: "An approval email has already been started for this request." }, 409, headers);
+      if (data.emailStatus === "sent" || data.emailStatus === "sending") return json({ error: "An approval email has already been sent or is currently being sent." }, 409, headers);
       await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "approved", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
       try {
         const recipient = await customerEmail(data.ownerUid, env);
@@ -140,7 +140,7 @@ export default {
         return json({ ok: true, status: "approved", emailSent: true }, 200, headers);
       } catch (emailError) {
         const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID).catch(() => null);
-        if (latest?.updateTime) await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "failed" }, latest.updateTime).catch(() => {});
+        if (latest?.updateTime) await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "failed", emailError: emailError.message.slice(0, 300) }, latest.updateTime).catch(() => {});
         return json({ ok: true, status: "approved", emailSent: false, emailError: emailError.message }, 200, headers);
       }
     } catch (error) {
