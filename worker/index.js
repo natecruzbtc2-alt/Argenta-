@@ -36,12 +36,19 @@ async function identify(token, env) {
   if (!user || !user.email) throw new Error("The administrator account could not be verified.");
   return user;
 }
-async function customerEmail(uid, env) {
+async function customerEmail(uid, env, token) {
+  // Email notifications are independent of account activation and email verification.
+  // Prefer Firebase Auth's canonical address, then fall back to the saved customer profile.
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localId: [uid] }) });
-  if (!r.ok) throw new Error("The customer account could not be verified.");
-  const user = (await r.json()).users?.[0];
-  if (!user?.email || user.emailVerified !== true) throw new Error("The customer must have a verified email address.");
-  return user.email;
+  if (r.ok) {
+    const user = (await r.json()).users?.[0];
+    if (user?.email) return user.email;
+  }
+  try {
+    const profile = decode(await fbGet(`customerProfiles/${uid}`, token, env.FIREBASE_PROJECT_ID));
+    if (typeof profile.email === "string" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(profile.email)) return profile.email.trim();
+  } catch {}
+  throw new Error("No customer email address is available in Firebase Auth or the customer profile.");
 }
 async function sendCustomerStatusEmail(env, recipient, request, id, status) {
   const sender = String(env.INTENEGRA_FROM_EMAIL || "").trim();
@@ -100,7 +107,7 @@ export default {
         if (data.emailStatus === "sent" || data.emailStatus === "sending") return json({ ok: true, emailSent: data.emailStatus === "sent", duplicate: true }, 200, headers);
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sending" }, current.updateTime);
         try {
-          const recipient = await customerEmail(data.ownerUid, env);
+          const recipient = await customerEmail(data.ownerUid, env, token);
           const emailId = await sendCustomerStatusEmail(env, recipient, data, id, "received");
           const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
           await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId }, latest.updateTime);
@@ -120,7 +127,7 @@ export default {
         if (data.emailStatus !== "failed") return json({ error: "Email retry is available only when the previous email status is failed.", emailStatus: data.emailStatus || "not_sent" }, 409, headers);
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sending" }, current.updateTime);
         try {
-          const recipient = await customerEmail(data.ownerUid, env);
+          const recipient = await customerEmail(data.ownerUid, env, token);
           const emailId = await sendApprovalEmail(env, recipient, data, id);
           const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
           await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId, emailError: "" }, latest.updateTime);
@@ -135,7 +142,7 @@ export default {
       if (action === "reject") {
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "rejected", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
         try {
-          const recipient = await customerEmail(data.ownerUid, env);
+          const recipient = await customerEmail(data.ownerUid, env, token);
           const emailId = await sendCustomerStatusEmail(env, recipient, data, id, "rejected");
           const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
           await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId }, latest.updateTime);
@@ -149,7 +156,7 @@ export default {
       if (data.emailStatus === "sent" || data.emailStatus === "sending") return json({ error: "An approval email has already been sent or is currently being sent." }, 409, headers);
       await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { status: "approved", reviewedBy: user.localId, reviewedAt: new Date().toISOString(), emailStatus: "sending" }, current.updateTime);
       try {
-        const recipient = await customerEmail(data.ownerUid, env);
+        const recipient = await customerEmail(data.ownerUid, env, token);
         const emailId = await sendApprovalEmail(env, recipient, data, id);
         const latest = await fbGet(path, token, env.FIREBASE_PROJECT_ID);
         await fbPatch(path, token, env.FIREBASE_PROJECT_ID, { emailStatus: "sent", emailSentAt: new Date().toISOString(), emailProviderId: emailId }, latest.updateTime);
