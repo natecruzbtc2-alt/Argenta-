@@ -17,7 +17,7 @@ function formatPortalAmount(minorUnits,currency='EUR') {
 }
 function customerAccountDescriptor(account) {
   const reference=String(account.accountReference||'');
-  const digits=reference.replace(/\\D/g,'');
+  const digits=reference.replace(/\D/g,'');
   const ending=digits.length>=4?`ending ${digits.slice(-4)}`:'details';
   const practice=account.accountType==='demo_balance'||account.ledgerMode==='simulated'||account.isRealFunds===false;
   return `${practice?'Practice account':'Account'} · ${ending}`;
