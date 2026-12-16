@@ -18,8 +18,8 @@ export default function AdminCryptoWallets({user}){
  useEffect(()=>{refresh()},[]);
  useEffect(()=>{const current=items.find(x=>x.networkCode===asset);setAddress(current?.address||'');setLabel(current?.label||'')},[items,asset]);
  const selected=NETWORKS.find(x=>x.networkCode===asset);
- const active=useMemo(()=>items.filter(x=>x.status==='active'),[items]);
- const pending=useMemo(()=>items.filter(x=>x.status==='pending_approval'),[items]);
+ const active=useMemo(()=>items.filter(x=>x.status==='active'&&NETWORKS.some(n=>n.networkCode===x.networkCode)),[items]);
+ const pending=useMemo(()=>items.filter(x=>x.status==='pending_approval'&&NETWORKS.some(n=>n.networkCode===x.networkCode)),[items]);
  const submit=async(e)=>{e.preventDefault();setMessage('');setError('');
   if(!isValidCryptoDestinationAddress(asset,address.trim())){setError('Address format does not match the selected network. Verify the network and address independently.');return;}
   setBusy(true);try{
