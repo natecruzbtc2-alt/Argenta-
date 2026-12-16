@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {collection,doc,getDocs,query,where,setDoc,serverTimestamp,orderBy} from 'firebase/firestore';
+import {collection,doc,getDocs,query,where,setDoc,serverTimestamp} from 'firebase/firestore';
 import {db} from '../lib/firebase';
 import {ShieldCheck,Copy,AlertTriangle,Network,Clock3} from 'lucide-react';
 import WalletConnect from './WalletConnect.jsx';
@@ -17,8 +17,8 @@ export default function CryptoZone({user}){
  useEffect(()=>{let alive=true;(async()=>{try{
   const snap=await getDocs(query(collection(db,'cryptoWalletDestinations'),where('status','==','active')));
   if(alive)setDestinations(snap.docs.map(d=>({id:d.id,...d.data()})));
-  const requestSnap=await getDocs(query(collection(db,'btcDepositRequests'),where('ownerUid','==',user.uid),orderBy('createdAt','desc')));
-  if(alive)setRequests(requestSnap.docs.map(d=>({id:d.id,...d.data()})));
+  const requestSnap=await getDocs(query(collection(db,'btcDepositRequests'),where('ownerUid','==',user.uid)));
+  if(alive)setRequests(requestSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
  }catch(e){if(alive)setLoadError('Approved destination details are not currently available.');}})();return()=>{alive=false}},[user?.uid]);
  const submitBtcDeposit=async(e)=>{
   e.preventDefault();setSubmitMessage('');
@@ -36,7 +36,7 @@ export default function CryptoZone({user}){
    await setDoc(doc(db,'btcDepositRequests',hash),{ownerUid:user.uid,asset:'BTC',network:'Bitcoin',networkCode:'btc-bitcoin',depositAddress:destination.address,txid:hash,amountSats:Number(sats),status:'pending_review',createdAt:serverTimestamp()});
    setTxid('');setAmount('');setSubmitMessage('Deposit reference submitted for manual review. No balance has been credited.');
    const snap=await getDocs(query(collection(db,'btcDepositRequests'),where('ownerUid','==',user.uid),orderBy('createdAt','desc')));
-   setRequests(snap.docs.map(d=>({id:d.id,...d.data()})));
+   setRequests(snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
   }catch(e){setSubmitMessage(e.code==='permission-denied'?'Submission was blocked by the deposit security rules. Refresh and try again.':e.code==='already-exists'?'This transaction ID has already been submitted.':'Could not submit deposit reference: '+e.message);}
   finally{setSubmitting(false);}
  };
@@ -50,7 +50,7 @@ export default function CryptoZone({user}){
    <div className="crypto-asset-top"><span className="crypto-asset-symbol">{asset.asset==='BTC'?'₿':asset.asset==='ETH'?'◆':'₮'}</span><span className="crypto-asset-network">{asset.network}</span></div>
    <h3>{asset.asset}</h3><b>{asset.standard}</b><p>{asset.detail}</p>
    <div className="crypto-asset-wallet"><small>WALLET SUPPORT</small><span>{asset.wallet}</span><span className="crypto-connector-status">{asset.connector}</span></div>
-   <div className="crypto-destination"><small>INTENEGRA RECEIVING DESTINATION</small>{destination?<><code>{shorten(destination.address)}</code><button type="button" onClick={()=>copy(asset.id,destination.address)}><Copy size={14}/>{copied===asset.id?'Copied':'Copy address'}</button><span className="crypto-live-note">Approved public destination · Verify network before any transfer</span></>:<span className="crypto-awaiting">Awaiting admin approval · No active deposit address</span>}</div>
+   <div className="crypto-destination"><small>INTENEGRA RECEIVING DESTINATION</small>{destination?<><code>{asset.asset==='BTC'?destination.address:shorten(destination.address)}</code><button type="button" onClick={()=>copy(asset.id,destination.address)}><Copy size={14}/>{copied===asset.id?'Copied':'Copy address'}</button><span className="crypto-live-note">Approved public destination · Verify network before any transfer</span></>:<span className="crypto-awaiting">Awaiting admin approval · No active deposit address</span>}</div>
   </article>})}</div>
   {loadError&&<p className="crypto-error" role="alert">{loadError}</p>}
   <section className="btc-deposit-panel">
@@ -62,7 +62,7 @@ export default function CryptoZone({user}){
     <button type="submit" disabled={submitting}>{submitting?'Submitting…':'Submit for review'}</button>
    </form>:<p className="crypto-awaiting">BTC deposits cannot be submitted until an administrator approves a Bitcoin receiving address.</p>}
    {submitMessage&&<p className="crypto-error" role="status">{submitMessage}</p>}
-   <div className="btc-deposit-history"><h4>Your deposit submissions</h4>{requests.length?requests.map(item=><article key={item.id}><span><b>{(item.amountSats/100000000).toFixed(8)} BTC</b><small>{item.txid.slice(0,14)}…{item.txid.slice(-10)}</small></span><span className={'btc-deposit-status '+item.status}>{item.status==='pending_review'?'Pending review':item.status==='verified'?'Verified on-chain (reviewed)':item.status==='rejected'?'Rejected':item.status}</span></article>):<p>No BTC deposit references submitted.</p>}</div>
+   <div className="btc-deposit-history"><h4>Your deposit submissions</h4>{requests.length?requests.map(item=><article key={item.id}><span><b>{(item.amountSats/100000000).toFixed(8)} BTC</b><small>{item.txid.slice(0,14)}…{item.txid.slice(-10)}</small></span><span className={'btc-deposit-status '+item.status}>{item.status==='pending_review'?'Pending review':item.status==='reviewed'?'Reviewed by admin — no credit':item.status==='rejected'?'Rejected':item.status}</span></article>):<p>No BTC deposit references submitted.</p>}</div>
   </section>
   <div className="crypto-zone-warning"><AlertTriangle size={18}/><div><b>Manual review only — no automatic credit</b><p>Submitting a TXID does not prove receipt or confirmation. An administrator must independently inspect the Bitcoin transaction, destination, amount and confirmation status. This workflow records review status only; it does not credit a balance or move funds.</p></div></div>
   <div className="crypto-zone-foot"><Network size={15}/> Network selection is explicit. BTC / Bitcoin, ETH / Ethereum and USDT / TRON (TRC-20) are separate networks and are not interchangeable. <Clock3 size={15}/> Three-hour rotation is not active.</div>
