@@ -444,3 +444,21 @@
 @media(max-width:520px){.crypto-zone-intro{padding:19px}.crypto-zone-intro h2{font-size:25px}.crypto-zone-intro p{font-size:10px}.crypto-assets-heading{align-items:flex-start;flex-direction:column}}
 
 .crypto-connector-status{font-size:9px!important;color:#8a7550!important;font-weight:500!important}
+
+/* Route-scoped customer workspace: render one real page at a time. */
+.dashboard-content[data-active-section]:not([data-active-section='overview']) > :not(.welcome-row):not([id]) { display:none !important; }
+.dashboard-content[data-active-section='accounts'] > :not(#accounts) { display:none !important; }
+.dashboard-content[data-active-section='payments'] > :not(#payments) { display:none !important; }
+.dashboard-content[data-active-section='cards'] > :not(#cards) { display:none !important; }
+.dashboard-content[data-active-section='withdrawals'] > :not(#withdrawals) { display:none !important; }
+.dashboard-content[data-active-section='crypto-wallet'] > :not(#crypto-wallet) { display:none !important; }
+.dashboard-content[data-active-section='buy-sell-crypto'] > :not(#buy-sell-crypto) { display:none !important; }
+.dashboard-content[data-active-section='crypto-transfers'] > :not(#crypto-transfers) { display:none !important; }
+.dashboard-content[data-active-section='transactions'] > :not(#transactions) { display:none !important; }
+.dashboard-content[data-active-section='profile-settings'] > :not(#profile-settings) { display:none !important; }
+.dashboard-content[data-active-section='security'] > :not(#security) { display:none !important; }
+.dashboard-content[data-active-section='support'] > :not(#support) { display:none !important; }
+.dashboard-content[data-active-section]:not([data-active-section='overview']) > .welcome-row { display:none !important; }
+
+/* Dashboard route is a concise overview; dedicated sections live on their own routes. */
+.dashboard-content[data-active-section='overview'] > .dashboard-section { display:none !important; }
