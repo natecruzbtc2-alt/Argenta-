@@ -429,7 +429,7 @@ service cloud.firestore {
       // Admin review changes only status metadata; it never credits a balance.
       allow update: if isAdmin()
         && resource.data.status == 'pending_review'
-        && request.resource.data.status in ['verified', 'rejected']
+        && request.resource.data.status in ['reviewed', 'rejected']
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'reviewedBy', 'reviewedAt', 'reviewNote'
         ])
