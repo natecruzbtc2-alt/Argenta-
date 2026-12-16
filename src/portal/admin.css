@@ -152,3 +152,13 @@
 @media(max-width:650px){.admin-wallet-stats{grid-template-columns:1fr}.admin-wallet-record{align-items:flex-start;flex-direction:column}.admin-wallet-record>button{width:100%}.admin-wallet-heading{align-items:flex-start;flex-direction:column}}
 
 .admin-rotation-due{color:#9b4b31!important;font-weight:700}
+
+.admin-btc-deposits .box-head{margin:18px 0}
+.admin-btc-deposit-row{display:flex;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid #e5e9e7}
+.admin-btc-deposit-row>div:first-child{display:grid;gap:6px;min-width:0}
+.admin-btc-deposit-row small,.admin-btc-deposit-row code{overflow-wrap:anywhere;color:#64748b}
+.admin-btc-deposit-row a{display:inline-flex;align-items:center;gap:5px;color:#176b55;font-weight:600}
+.admin-btc-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-btc-actions button{display:inline-flex;align-items:center;gap:6px}
+.admin-btc-actions .secondary{background:#fff;color:#7f1d1d;border:1px solid #e5c7c7}
+@media(max-width:650px){.admin-btc-deposit-row{flex-direction:column}.btc-deposit-panel{padding:16px}.btc-deposit-history article{align-items:flex-start;flex-direction:column}.btc-deposit-status{text-align:left}}
