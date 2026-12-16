@@ -214,6 +214,13 @@ service cloud.firestore {
           || (
             resource.data.status in ['approved', 'rejected']
             && request.resource.data.status == resource.data.status
+            && resource.data.emailStatus == 'failed'
+            && request.resource.data.emailStatus == 'sending'
+            && (!('emailError' in request.resource.data) || request.resource.data.emailError is string)
+          )
+          || (
+            resource.data.status in ['approved', 'rejected']
+            && request.resource.data.status == resource.data.status
             && resource.data.emailStatus == 'sending'
             && request.resource.data.emailStatus in ['sent', 'failed']
             && (!('emailSentAt' in request.resource.data) || request.resource.data.emailSentAt is string)
