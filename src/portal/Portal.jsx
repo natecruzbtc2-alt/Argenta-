@@ -12,7 +12,7 @@ export default function Portal() {
   const routeSections={dashboard:'overview',accounts:'accounts',payments:'payments',cards:'cards',withdrawals:'withdrawals','crypto-wallet':'crypto-wallet','buy-sell-crypto':'buy-sell-crypto','crypto-transfers':'crypto-transfers',transactions:'transactions',profile:'profile-settings',security:'security',support:'support'};
   const activeSection=routeSections[routeKey]||'overview';
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState('');
-  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[profileBusy,setProfileBusy]=useState(false),[profileMessage,setProfileMessage]=useState('');
   const [profile,setProfile]=useState(null),[accounts,setAccounts]=useState([]),[payments,setPayments]=useState([]),[transactions,setTransactions]=useState([]),[isAdmin,setIsAdmin]=useState(false),[cardPanel,setCardPanel]=useState(''),[showCardNumber,setShowCardNumber]=useState(false);
 
   useEffect(() => {
@@ -113,6 +113,28 @@ export default function Portal() {
     }
   }
 
+  async function saveProfile(event) {
+    event.preventDefault();
+    setProfileBusy(true);
+    setProfileMessage('');
+    try {
+      const form = new FormData(event.currentTarget);
+      const changes = {
+        preferredName: String(form.get('preferredName') || '').trim(),
+        legalName: String(form.get('legalName') || '').trim(),
+        countryCode: String(form.get('countryCode') || '').trim().toUpperCase()
+      };
+      await api.updateProfile(changes);
+      const result = await api.profile();
+      setProfile(result.profile || null);
+      setProfileMessage('Your profile details have been saved.');
+    } catch (error) {
+      setProfileMessage(error.message || 'We could not save your profile. Please try again.');
+    } finally {
+      setProfileBusy(false);
+    }
+  }
+
   async function onboarding(event) {
     event.preventDefault();
     setBusy(true);
@@ -140,7 +162,7 @@ export default function Portal() {
 <section className="dashboard-section" id="buy-sell-crypto"><div className="section-heading"><div><small className="eyebrow">CRYPTO MARKETS</small><h2>Buy & sell crypto</h2></div><span>Not yet enabled</span></div><div className="data-panel"><div className="empty-state"><Wallet size={22}/><b>Wallet-native trading only</b><p>Buy, sell and swap using the features inside MetaMask or Trust Wallet. InteNegra does not operate an exchange or fiat on/off-ramp. Review any third-party wallet service terms and fees in your wallet before proceeding.</p></div></div></section>
 <section className="dashboard-section" id="crypto-transfers"><div className="section-heading"><div><small className="eyebrow">ON-CHAIN MOVEMENT</small><h2>Crypto deposits & withdrawals</h2></div><span>Not yet enabled</span></div><div className="data-panel"><div className="empty-state"><ArrowDownToLine size={22}/><b>Receive to your connected wallet · Send with wallet approval</b><p>Your receive address is the public address shown by your connected wallet on the selected network. Sending is initiated and signed in MetaMask or Trust Wallet. Always verify the network and address; sending to the wrong network may permanently lose funds.</p></div></div></section>
 <section className="dashboard-section" id="transactions"><div className="section-heading"><div><small className="eyebrow">ACTIVITY</small><h2>Transactions</h2></div><span>{transactions.length} recorded</span></div><div className="data-panel">{transactions.length?transactions.map(t=><div className="data-row" key={t.id}><span className="data-icon"><ArrowUpRight size={17}/></span><div className="data-main"><b>{t.description||t.type||'Ledger transaction'}</b><small>{t.type||'Account activity'} · {t.createdAt?new Date(t.createdAt).toLocaleString():'Date unavailable'}</small><small>{t.isRealFunds?'Provider-confirmed':'Simulated ledger · not real funds'}</small></div><span className="data-meta">{t.direction==='credit'?'+':'−'}{(Math.abs(Number(t.amountMinor||0))/100).toFixed(2)} {t.currency||''}</span><span className="status-tag">{t.direction||'recorded'}</span></div>):<div className="empty-state"><ArrowUpRight size={22}/><b>No ledger entries yet</b><p>Transactions will appear here when recorded in your account ledger. Simulated entries are clearly identified and are not real funds.</p></div>}</div></section>
-<section className="dashboard-section" id="profile-settings"><div className="section-heading"><div><small className="eyebrow">YOUR DETAILS</small><h2>Profile & settings</h2></div></div><div className="data-panel"><div className="data-row"><span className="data-main"><b>{profile?.preferredName||profile?.legalName||'Customer profile'}</b><small>{session.email}</small></span><span className="status-tag">Signed in</span></div><div className="data-row"><span className="data-main"><b>Application status</b><small>Customer verification workflow</small></span><span className="status-tag">{profile?.onboardingStatus||'Not started'}</span></div></div></section>
+<section className="dashboard-section" id="profile-settings"><div className="section-heading"><div><small className="eyebrow">YOUR DETAILS</small><h2>Profile & settings</h2></div><span>Update your personal details</span></div><div className="data-panel"><div className="data-row"><span className="data-main"><b>{profile?.preferredName||profile?.legalName||'Customer profile'}</b><small>{session.email}</small></span><span className="status-tag">Signed in</span></div><div className="data-row"><span className="data-main"><b>Application status</b><small>Customer verification workflow</small></span><span className="status-tag">{profile?.onboardingStatus||'Not started'}</span></div><form className="onboarding-panel" onSubmit={saveProfile}><small className="eyebrow">PERSONAL INFORMATION</small><div className="onboarding-fields"><label>Preferred name<input name="preferredName" type="text" maxLength={80} defaultValue={profile?.preferredName||''} autoComplete="nickname"/></label><label>Full legal name<input name="legalName" type="text" maxLength={160} defaultValue={profile?.legalName||''} autoComplete="name"/></label><label>Country code<input name="countryCode" type="text" minLength={2} maxLength={2} pattern="[A-Za-z]{2}" title="Enter a two-letter country code, such as GB or DE" defaultValue={profile?.countryCode||''} autoComplete="country"/></label></div><p className="form-disclaimer">Your sign-in email is shown above and cannot be changed here. Identity and account approval decisions remain separate from profile edits.</p>{profileMessage&&<p className="bank-message" role="status">{profileMessage}</p>}<button className="primary-action" type="submit" disabled={profileBusy}>{profileBusy?'Saving…':'Save profile changes'} <ArrowRight size={17}/></button></form></div></section>
 <section className="dashboard-section" id="security"><div className="section-heading"><div><small className="eyebrow">PROTECTION</small><h2>Security</h2></div></div><div className="data-panel"><div className="empty-state"><ShieldCheck size={22}/><b>Secure account access</b><p>Authentication is provided by the InteNegra API on Hetzner. Multi-factor authentication and security-event history remain part of the security implementation.</p></div></div></section>
 <section className="dashboard-section" id="support"><div className="section-heading"><div><small className="eyebrow">HELP & ASSISTANCE</small><h2>Support</h2></div></div><div className="data-panel"><div className="empty-state"><AlertCircle size={22}/><b>InteNegra customer support</b><p>Use the public Contact & Support page for current enquiry information. A dedicated authenticated support workflow is part of the platform build.</p><a href="/contact">Contact InteNegra →</a></div></div></section></div></section><footer className="portal-footer">INTENEGRA · INTENEGRA <span>Customer portal · Financial services subject to authorisation and operational controls.</span></footer></main>;
 }
