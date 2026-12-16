@@ -350,59 +350,8 @@ service cloud.firestore {
     match /btcDepositRequests/{txid} {
       // One document per Bitcoin TXID prevents duplicate submissions.
       allow create: if signedIn()
-        && txid.matches('^[a-fA-F0-9]{64}
-      allow create: if isAdmin()
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-          'actorUid', 'actorEmail', 'action', 'details', 'createdAt'
-        ]);
-      allow read: if isAdmin();
-      allow update, delete: if false;
-    }
-
-    match /supportRequests/{id} {
-      allow create: if signedIn()
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-          'ownerUid', 'customerEmail', 'subject', 'category', 'message',
-          'status', 'createdAt', 'updatedAt'
-        ])
-        && request.resource.data.customerEmail is string
-        && request.resource.data.subject is string
-        && request.resource.data.subject.size() >= 3
-        && request.resource.data.subject.size() <= 120
-        && request.resource.data.category in [
-          'account_access', 'onboarding', 'account', 'payments',
-          'crypto', 'security', 'other'
-        ]
-        && request.resource.data.message is string
-        && request.resource.data.message.size() >= 15
-        && request.resource.data.message.size() <= 4000
-        && request.resource.data.status == 'open'
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.updatedAt is timestamp;
-      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'adminReply', 'repliedBy', 'repliedAt', 'updatedAt'
-        ])
-        && request.resource.data.status in ['open', 'in_progress', 'resolved']
-        && request.resource.data.updatedAt is timestamp
-        && request.resource.data.repliedBy == request.auth.uid
-        && (
-          !('adminReply' in request.resource.data)
-          || (request.resource.data.adminReply is string
-            && request.resource.data.adminReply.size() <= 4000)
-        );
-      allow delete: if false;
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-)
+        && txid.size() == 64
+        && txid.matches('^[a-fA-F0-9]{64}')
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'asset', 'network', 'networkCode', 'depositAddress',
           'txid', 'amountSats', 'status', 'createdAt'
@@ -440,7 +389,6 @@ service cloud.firestore {
 
       allow delete: if false;
     }
-
     match /adminAuditLog/{id} {
       allow create: if isAdmin()
         && request.resource.data.actorUid == request.auth.uid
