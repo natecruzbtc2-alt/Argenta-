@@ -26,7 +26,7 @@ export default function AdminCryptoWallets({user}){
    const destinationRef=doc(db,'cryptoWalletDestinations',selected.networkCode);
    const previous=await getDoc(destinationRef);
    const batch=writeBatch(db);
-   batch.set(destinationRef,{asset:selected.asset,network:selected.network,networkCode:selected.networkCode,standard:selected.standard,address:address.trim(),label:label.trim()||'Treasury destination',status:'pending_approval',depositEnabled:false,custodyVerified:false,createdBy:user.uid,createdByEmail:user.email||'',createdAt:serverTimestamp(),approvedBy:null,approvedByEmail:null,approvedAt:null});
+   batch.set(destinationRef,{asset:selected.asset,network:selected.network,networkCode:selected.networkCode,standard:selected.standard,address:address.trim(),label:label.trim()||'Treasury destination',status:'pending_approval',depositEnabled:false,custodyVerified:false,createdBy:user.uid,createdByEmail:user.email||'',createdAt:serverTimestamp(),rotationHours:3,approvedBy:null,approvedByEmail:null,approvedAt:null,activatedAt:null});
    batch.set(doc(collection(db,'adminAuditLog')),{actorUid:user.uid,actorEmail:user.email||'',action:'crypto_destination_submitted',details:{asset:selected.asset,network:selected.network,networkCode:selected.networkCode,previousAddress:previous.exists()?previous.data().address:null,newAddress:address.trim(),depositEnabled:false},createdAt:serverTimestamp()});
    await batch.commit();
    setMessage('Address submitted for second-admin review. It will remain hidden from customers and cannot receive deposits through InteNegra.');await refresh();
@@ -35,7 +35,7 @@ export default function AdminCryptoWallets({user}){
  const approve=async(item)=>{if(item.createdBy===user.uid){setError('A different authorised administrator must approve this destination.');return;}
   setBusy(true);setError('');setMessage('');try{
    const batch=writeBatch(db);
-   batch.update(doc(db,'cryptoWalletDestinations',item.networkCode),{status:'active',depositEnabled:false,custodyVerified:false,approvedBy:user.uid,approvedByEmail:user.email||'',approvedAt:serverTimestamp()});
+   batch.update(doc(db,'cryptoWalletDestinations',item.networkCode),{status:'active',depositEnabled:false,custodyVerified:false,approvedBy:user.uid,approvedByEmail:user.email||'',approvedAt:serverTimestamp(),activatedAt:serverTimestamp()});
    batch.set(doc(collection(db,'adminAuditLog')),{actorUid:user.uid,actorEmail:user.email||'',action:'crypto_destination_approved_disabled',details:{asset:item.asset,network:item.network,networkCode:item.networkCode,address:item.address},createdAt:serverTimestamp()});
    await batch.commit();setMessage('Address configuration approved. Deposit activation remains locked until custody and monitoring checks are completed.');await refresh();
   }catch(e){setError('Approval failed: '+e.message)}finally{setBusy(false)}
