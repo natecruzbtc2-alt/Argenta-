@@ -7,7 +7,7 @@ import WithdrawalAdmin from './WithdrawalAdmin';
 import AdminDeposits from './AdminDeposits';
 import AdminCryptoWallets from '../crypto/AdminCryptoWallets.jsx';
 import SupportAdmin from './SupportAdmin.jsx';
-import {AdminPayments,AdminCards,AdminAudit} from './AdminServiceModules.jsx';
+import {AdminPayments,AdminCards,AdminAudit,AdminCustomerDirectory,AdminOnboardingReview} from './AdminServiceModules.jsx';
 const label=s=>String(s||'unknown').replaceAll('_',' ');
 const date=v=>v?.toDate?v.toDate().toLocaleString():'—';
 export default function AdminPanel({user,onExit}){
@@ -21,10 +21,10 @@ export default function AdminPanel({user,onExit}){
  return <main className="admin-app"><aside className="admin-side"><a href="/">INTENEGRA <small>OPERATIONS CONSOLE</small></a><div className="admin-who"><ShieldCheck/><span>{user.email}<small>Authorised administrator</small></span></div><nav>{nav.map(([id,name,Icon])=><button className={tab===id?'selected':''} key={id} onClick={()=>setTab(id)}><Icon size={17}/>{name}</button>)}</nav><button className="admin-exit" onClick={onExit}><LogOut size={15}/> Sign out</button></aside><section className="admin-content"><header><div><small>OPERATIONS / {tab.toUpperCase()}</small><h1>{nav.find(x=>x[0]===tab)[1]}</h1></div><div><b className="test-pill">SERVICE STATUS</b><button className="refresh" onClick={refresh}><RefreshCw size={14}/> Refresh</button></div></header>
  {message&&<p className="admin-message"><AlertCircle size={15}/>{message}</p>}{loading&&<p>Loading records…</p>}
  {!loading&&tab==='overview'&&<><div className="admin-hero"><small>OPERATIONS SNAPSHOT</small><h2>Customer operations, at a glance.</h2><p>Review onboarding and virtual card issuance status.</p></div><div className="admin-kpis">{[['CUSTOMERS',customers.length],['APPLICATIONS TO REVIEW',apps.filter(a=>a.status==='submitted').length],['VIRTUAL CARDS ISSUED',0],['ISSUANCE STATUS','Unavailable']].map(x=><article key={x[0]}><small>{x[0]}</small><b>{x[1]}</b></article>)}</div><div className="admin-box"><h3>Recent applications</h3>{apps.slice(0,6).map(a=><div className="admin-line" key={a.id}><span><b>{a.legalName||'Applicant'}</b><small>{a.countryCode} · {a.customerType}</small></span><em>{label(a.status)}</em></div>)}</div></>}
- {!loading&&tab==='customers'&&<div className="admin-box"><h3>Customer directory</h3><div className="admin-search"><Search size={15}/><input placeholder="Search customer or email" value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="admin-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Country</th><th>Onboarding</th><th>UID</th></tr></thead><tbody>{filtered.map(c=><tr key={c.id}><td>{c.legalName||c.preferredName||'—'}</td><td>{c.email||'—'}</td><td>{c.countryCode||'—'}</td><td>{label(c.onboardingStatus)}</td><td>{c.id.slice(0,12)}…</td></tr>)}</tbody></table></div></div>}
+ {!loading&&tab==='customers'&&<AdminCustomerDirectory customers={customers} filtered={filtered} search={search} setSearch={setSearch} label={label}/>}
  {!loading&&tab==='test-ledger'&&<AdminDeposits customers={customers} user={user}/>}
  {!loading&&tab==='deposits'&&<div className="admin-box"><h3>Provider deposit operations</h3><p>No banking or payment provider is connected for live customer deposits. This area is reserved for provider-confirmed deposit events, reconciliation, exceptions and audit history.</p><b className="test-pill">LIVE DEPOSIT PROVIDER NOT CONNECTED</b></div>}
- {!loading&&tab==='applications'&&<div className="admin-box"><h3>Onboarding review</h3>{apps.map(a=><div className="admin-application" key={a.id}><div><small>{a.countryCode} · {a.customerType}</small><b>{a.legalName||'Applicant'}</b><small>{a.userId}</small><em>{label(a.status)}</em></div>{a.status==='submitted'&&<div><button disabled={busy} onClick={()=>review(a,'approved')}><CheckCircle2 size={14}/> Approve</button><button className="danger" disabled={busy} onClick={()=>review(a,'rejected')}><Ban size={14}/> Reject</button></div>}</div>)}</div>}
+ {!loading&&tab==='applications'&&<AdminOnboardingReview apps={apps} busy={busy} review={review} label={label}/>}
  {!loading&&tab==='payments'&&<AdminPayments/>}
  {!loading&&tab==='crypto'&&<AdminCryptoWallets user={user} />}
  {!loading&&tab==='cards'&&<AdminCards/>}{!loading&&tab==='withdrawals'&&<WithdrawalAdmin/>}
