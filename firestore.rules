@@ -69,7 +69,11 @@ service cloud.firestore {
     }
 
     match /bankAccounts/{id} {
-      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      // Allow a customer to check the deterministic EUR account document even
+      // before it exists; transaction.get() requires get permission for the
+      // missing document before the client can create it.
+      allow get: if (signedIn() && id == 'eur_' + request.auth.uid) || isAdmin();
+      allow list: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
 
       allow create: if (
         isAdmin()
