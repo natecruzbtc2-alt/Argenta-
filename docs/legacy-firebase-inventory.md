@@ -1,9 +1,11 @@
 # InteNegra legacy Firebase source inventory
 
-**Status:** first-pass source audit; not exhaustive yet  
+**Status:** preserved first-pass field-level notes; superseded by the expanded canonical inventory.  
 **Evidence branch:** `feature/intenegra-multipage-rebuild`  
 **Migration branch receiving this document:** `staging/hetzner-api-migration`  
 **Target architecture:** React frontend + self-hosted Node.js API + PostgreSQL on Hetzner. Firebase, Supabase and Cloudflare are legacy evidence only and are not approved target services.
+
+> **Current canonical record:** [docs/LEGACY-FIREBASE-INVENTORY.md](./LEGACY-FIREBASE-INVENTORY.md). This file retains the earlier detailed field-level notes; use the canonical document for the expanded branch, Functions, support, ledger, crypto-deposit and Git-history audit.
 
 ## Audit rules
 
