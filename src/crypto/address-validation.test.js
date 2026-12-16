@@ -3,27 +3,28 @@ import assert from 'node:assert/strict';
 import { isValidCryptoDestinationAddress } from './address-validation.js';
 
 const addresses = {
-  ethereum: '0xa2686D0a1D9E03d180fd9569cc8577A5d9dEfda6',
+  ethereum: '0x1111111111111111111111111111111111111111',
   bitcoin: 'bc1qwtlzcy24t2xe3k7q607k4myttanspdwlmsvhes',
-  tron: 'TEp4wYZcYtyGCMyr28f9bYovNYpcpWX9cU'
+  solana: '11111111111111111111111111111111'
 };
 
-test('accepts the supplied ETH address only as Ethereum', () => {
+test('accepts Ethereum addresses for native ETH and Ethereum ERC-20 USDT', () => {
   assert.equal(isValidCryptoDestinationAddress('eth-ethereum', addresses.ethereum), true);
+  assert.equal(isValidCryptoDestinationAddress('usdt-ethereum', addresses.ethereum), true);
   assert.equal(isValidCryptoDestinationAddress('btc-bitcoin', addresses.ethereum), false);
-  assert.equal(isValidCryptoDestinationAddress('usdt-tron', addresses.ethereum), false);
+  assert.equal(isValidCryptoDestinationAddress('sol-solana', addresses.ethereum), false);
 });
 
-test('accepts the supplied native BTC address only as Bitcoin', () => {
+test('accepts native Bitcoin bech32 addresses only for Bitcoin', () => {
   assert.equal(isValidCryptoDestinationAddress('btc-bitcoin', addresses.bitcoin), true);
   assert.equal(isValidCryptoDestinationAddress('eth-ethereum', addresses.bitcoin), false);
-  assert.equal(isValidCryptoDestinationAddress('usdt-tron', addresses.bitcoin), false);
+  assert.equal(isValidCryptoDestinationAddress('usdt-ethereum', addresses.bitcoin), false);
 });
 
-test('accepts the supplied TRON address only as TRON', () => {
-  assert.equal(isValidCryptoDestinationAddress('usdt-tron', addresses.tron), true);
-  assert.equal(isValidCryptoDestinationAddress('eth-ethereum', addresses.tron), false);
-  assert.equal(isValidCryptoDestinationAddress('btc-bitcoin', addresses.tron), false);
+test('accepts base58 Solana addresses only for Solana', () => {
+  assert.equal(isValidCryptoDestinationAddress('sol-solana', addresses.solana), true);
+  assert.equal(isValidCryptoDestinationAddress('eth-ethereum', addresses.solana), false);
+  assert.equal(isValidCryptoDestinationAddress('btc-bitcoin', addresses.solana), false);
 });
 
 test('rejects unknown networks, empty values and malformed addresses', () => {
@@ -31,5 +32,5 @@ test('rejects unknown networks, empty values and malformed addresses', () => {
   assert.equal(isValidCryptoDestinationAddress('eth-ethereum', ''), false);
   assert.equal(isValidCryptoDestinationAddress('eth-ethereum', '0x1234'), false);
   assert.equal(isValidCryptoDestinationAddress('btc-bitcoin', 'bc1-not-an-address'), false);
-  assert.equal(isValidCryptoDestinationAddress('usdt-tron', 'T0invalid'), false);
+  assert.equal(isValidCryptoDestinationAddress('sol-solana', '0invalid'), false);
 });
