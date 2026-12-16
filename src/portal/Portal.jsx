@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, addDoc, query, where, limit, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, addDoc, query, where, limit, serverTimestamp, setDoc, updateDoc, runTransaction } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { ShieldCheck, ArrowRight, LogOut, Wallet, CreditCard, ArrowUpRight, AlertCircle, Building2, ArrowDownToLine, Eye, Menu, X } from 'lucide-react';
 import './portal.css';
@@ -21,6 +21,29 @@ function customerAccountDescriptor(account) {
   const ending=digits.length>=4?`ending ${digits.slice(-4)}`:'details';
   const practice=account.accountType==='demo_balance'||account.ledgerMode==='simulated'||account.isRealFunds===false;
   return `${practice?'Practice account':'Account'} · ${ending}`;
+}
+
+async function ensureDefaultEurAccount(uid) {
+  if (!db || !uid) return;
+  const adminSnapshot = await getDoc(doc(db, 'adminUsers', uid));
+  if (adminSnapshot.exists() && adminSnapshot.data().enabled === true) return;
+  const accountRef = doc(db, 'bankAccounts', `eur_${uid}`);
+  await runTransaction(db, async (transaction) => {
+    const existing = await transaction.get(accountRef);
+    if (existing.exists()) return;
+    transaction.set(accountRef, {
+      ownerUid: uid,
+      currency: 'EUR',
+      accountReference: `EUR-${uid.slice(0, 8).toUpperCase()}`,
+      accountType: 'demo_balance',
+      status: 'active',
+      balanceMinor: 0,
+      ledgerMode: 'simulated',
+      isRealFunds: false,
+      createdBy: uid,
+      createdAt: serverTimestamp()
+    });
+  });
 }
 
 export default function Portal() {
@@ -116,11 +139,12 @@ export default function Portal() {
     if(mode==='signup'){
       const credential=await createUserWithEmailAndPassword(auth,email,password);
       await setDoc(doc(db,'customerProfiles',credential.user.uid),{userId:credential.user.uid,email:credential.user.email,preferredName:name,onboardingStatus:'not_started',createdAt:serverTimestamp()});
+      await ensureDefaultEurAccount(credential.user.uid);
       await sendEmailVerification(credential.user);
       setMessage('Account created. Check your email to verify your address. Account approval is a separate process.');
       setMode('signin');
       await signOut(auth);
-    } else {await signInWithEmailAndPassword(auth,email,password);}
+    } else {const credential=await signInWithEmailAndPassword(auth,email,password);await ensureDefaultEurAccount(credential.user.uid);}
   }catch(err){setMessage(err.message)}finally{setBusy(false)}}
   async function googleSubmit(){
     setBusy(true);setMessage('');
@@ -139,6 +163,7 @@ export default function Portal() {
           createdAt:serverTimestamp()
         });
       }
+      await ensureDefaultEurAccount(credential.user.uid);
     } catch(err) {
       setMessage(err.code==='auth/unauthorized-domain'
         ? 'This website domain is not yet authorised for Google sign-in in Firebase Authentication.'
