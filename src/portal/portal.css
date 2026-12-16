@@ -459,3 +459,6 @@
 .dashboard-content[data-active-section='security'] > :not(#security) { display:none !important; }
 .dashboard-content[data-active-section='support'] > :not(#support) { display:none !important; }
 .dashboard-content[data-active-section]:not([data-active-section='overview']) > .welcome-row { display:none !important; }
+
+/* Dashboard route is a concise overview; dedicated sections live on their own routes. */
+.dashboard-content[data-active-section='overview'] > .dashboard-section { display:none !important; }
