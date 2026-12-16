@@ -630,6 +630,173 @@ app.get('/api/transactions', requireAuth, async (req, res, next) => {
   }
 });
 
+
+// Administrator access is re-checked against the server-controlled allowlist
+// for every protected request. req.user.is_admin is display-only.
+async function requireAdmin(req, res, next) {
+  try {
+    const result = await pool.query(
+      'SELECT enabled FROM admin_users WHERE user_id = $1',
+      [req.user.id]
+    );
+
+    if (result.rows[0]?.enabled !== true) {
+      return res.status(403).json({ error: 'Administrator access required' });
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Administrator onboarding queue. Customer identity is read from the database;
+// no customer or actor IDs are accepted from the request body.
+app.get('/api/admin/onboarding', requireAuth, requireAdmin, async (req, res, next) => {
+  const requestedStatus = req.query.status;
+  if (requestedStatus !== undefined &&
+      !['submitted', 'in_review'].includes(requestedStatus)) {
+    return res.status(400).json({ error: 'Status must be submitted or in_review' });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT
+         oa.id, oa.user_id, u.email, u.preferred_name,
+         oa.legal_name, oa.country_code, oa.customer_type,
+         oa.status, oa.created_at, oa.updated_at
+       FROM onboarding_applications oa
+       JOIN users u ON u.id = oa.user_id
+       WHERE oa.status IN ('submitted', 'in_review')
+         AND ($1::text IS NULL OR oa.status = $1)
+       ORDER BY oa.created_at ASC
+       LIMIT 200`,
+      [requestedStatus || null]
+    );
+
+    res.json({
+      applications: result.rows.map((application) => ({
+        id: application.id,
+        customerId: application.user_id,
+        email: application.email,
+        preferredName: application.preferred_name,
+        legalName: application.legal_name,
+        countryCode: application.country_code.trim(),
+        customerType: application.customer_type,
+        status: application.status,
+        createdAt: application.created_at,
+        updatedAt: application.updated_at
+      }))
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Review, customer profile status, and immutable audit record are one transaction.
+app.post('/api/admin/onboarding/:id/:decision', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id, decision } = req.params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ error: 'Invalid application ID' });
+  }
+
+  if (!['approve', 'reject'].includes(decision)) {
+    return res.status(400).json({ error: 'Decision must be approve or reject' });
+  }
+
+  const note = req.body?.note;
+  if (note !== undefined && (typeof note !== 'string' || note.trim().length > 500)) {
+    return res.status(400).json({ error: 'Review note must be 500 characters or fewer' });
+  }
+
+  const nextStatus = decision === 'approve' ? 'approved' : 'rejected';
+  const client = await pool.connect();
+  let transactionStarted = false;
+
+  try {
+    await client.query('BEGIN');
+    transactionStarted = true;
+
+    const applicationResult = await client.query(
+      `SELECT id, user_id, status
+       FROM onboarding_applications
+       WHERE id = $1
+       FOR UPDATE`,
+      [id]
+    );
+
+    if (applicationResult.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      return res.status(404).json({ error: 'Onboarding application not found' });
+    }
+
+    const application = applicationResult.rows[0];
+    if (!['submitted', 'in_review'].includes(application.status)) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      return res.status(409).json({
+        error: 'Only submitted or in-review applications can be decided',
+        applicationStatus: application.status
+      });
+    }
+
+    const profileResult = await client.query(
+      'SELECT user_id FROM customer_profiles WHERE user_id = $1 FOR UPDATE',
+      [application.user_id]
+    );
+
+    if (profileResult.rowCount !== 1) {
+      throw new Error('Customer profile missing for onboarding application');
+    }
+
+    await client.query(
+      `UPDATE onboarding_applications
+       SET status = $1, reviewed_by = $2, reviewed_at = NOW(), updated_at = NOW()
+       WHERE id = $3`,
+      [nextStatus, req.user.id, id]
+    );
+
+    await client.query(
+      `UPDATE customer_profiles
+       SET onboarding_status = $1, updated_at = NOW()
+       WHERE user_id = $2`,
+      [nextStatus, application.user_id]
+    );
+
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, $2, $3::jsonb)`,
+      [
+        req.user.id,
+        `onboarding_application_${nextStatus}`,
+        JSON.stringify({
+          applicationId: id,
+          customerUserId: application.user_id,
+          previousStatus: application.status,
+          newStatus: nextStatus,
+          note: note === undefined ? null : note.trim()
+        })
+      ]
+    );
+
+    await client.query('COMMIT');
+    transactionStarted = false;
+
+    return res.json({
+      status: nextStatus,
+      applicationId: id
+    });
+  } catch (error) {
+    if (transactionStarted) {
+      await client.query('ROLLBACK').catch(() => {});
+    }
+    next(error);
+  } finally {
+    client.release();
+  }
+});
+
 app.use((error, _req, res, _next) => {
   console.error('API request failed:', error.message);
   res.status(500).json({ error: 'An internal server error occurred' });
