@@ -29,6 +29,6 @@ export default function AdminPanel({user,onExit}){
  {!loading&&tab==='crypto'&&<AdminCryptoWallets user={user} />}
  {!loading&&tab==='cards'&&<AdminCards/>}{!loading&&tab==='withdrawals'&&<WithdrawalAdmin/>}
  {!loading&&tab==='support'&&<SupportAdmin user={user}/>}
- {!loading&&tab==='audit'&&<AdminAudit events={events} date={date} label={label}/ >}
+ {!loading&&tab==='audit'&&<AdminAudit events={events} date={date} label={label}/>}
  <footer>INTENEGRA OPERATIONS · VIRTUAL CARD ISSUANCE NOT CONNECTED</footer></section></main>
 }
