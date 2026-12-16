@@ -462,3 +462,25 @@
 
 /* Dashboard route is a concise overview; dedicated sections live on their own routes. */
 .dashboard-content[data-active-section='overview'] > .dashboard-section { display:none !important; }
+
+
+/* Mobile customer navigation: persistent, discoverable menu with a full-height drawer. */
+.mobile-menu-toggle{display:none;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid #d8e2d8;border-radius:4px;background:#f8faf6;color:#214b32;font-size:11px;font-weight:700;touch-action:manipulation}
+.mobile-menu-backdrop{display:none}
+@media(max-width:700px){
+ .bank-dashboard-page .header-actions{gap:10px}
+ .bank-dashboard-page .mobile-menu-toggle{display:inline-flex}
+ .bank-dashboard-page .dashboard-shell{position:relative}
+ .bank-dashboard-page .dashboard-sidebar{position:fixed;z-index:1200;top:66px;left:0;bottom:0;width:min(84vw,320px);height:calc(100dvh - 66px);min-height:0;margin:0;padding:18px 15px 24px;display:flex;flex-direction:column;align-items:stretch;gap:6px;overflow-y:auto;overflow-x:hidden;background:#172a20;border:1px solid #263d2e;border-left:0;border-radius:0 8px 8px 0;box-shadow:18px 0 45px #07140c55;transform:translateX(-110%);visibility:hidden;transition:transform .22s ease,visibility .22s ease}
+ .bank-dashboard-page .dashboard-sidebar.mobile-menu-open{transform:translateX(0);visibility:visible}
+ .bank-dashboard-page .dashboard-sidebar .side-caption{display:block;padding:8px 10px 13px;margin:0;color:#aebdac}
+ .bank-dashboard-page .dashboard-sidebar .side-link{display:flex;flex:none;min-height:48px;width:100%;padding:0 13px;white-space:normal;font-size:12px;gap:12px;color:#d0d9ce}
+ .bank-dashboard-page .dashboard-sidebar .side-link svg{width:17px;height:17px;color:#b5c9ad}
+ .bank-dashboard-page .dashboard-sidebar .side-link.active{background:#d5e4c3;color:#1c3324}
+ .bank-dashboard-page .dashboard-sidebar .sidebar-bottom{display:flex;margin-top:auto;padding:16px 10px 8px;border-color:#ffffff25;color:#d5e4c3}
+ .bank-dashboard-page .dashboard-sidebar .sidebar-bottom small{color:#aebdac}
+ .bank-dashboard-page .mobile-menu-backdrop{display:block;position:fixed;z-index:1199;inset:66px 0 0;border:0;border-radius:0;background:#08140d80;backdrop-filter:blur(2px);touch-action:manipulation}
+ .bank-dashboard-page .header-actions .icon-action{min-height:40px}
+}
+@media(max-width:390px){.bank-dashboard-page .mobile-menu-toggle{padding:0 10px}.bank-dashboard-page .mobile-menu-toggle span{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.bank-dashboard-page .dashboard-sidebar{transition:none}}
