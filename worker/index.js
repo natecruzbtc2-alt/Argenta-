@@ -39,14 +39,14 @@ async function identify(token, env) {
 async function customerEmail(uid, env, token) {
   // Email notifications are independent of account activation and email verification.
   // Prefer Firebase Auth's canonical address, then fall back to the saved customer profile.
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localId: [uid] }) });
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localId: uid }) });
   if (r.ok) {
     const user = (await r.json()).users?.[0];
     if (user?.email) return user.email;
   }
   try {
     const profile = decode(await fbGet(`customerProfiles/${uid}`, token, env.FIREBASE_PROJECT_ID));
-    if (typeof profile.email === "string" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(profile.email)) return profile.email.trim();
+    if (typeof profile.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) return profile.email.trim();
   } catch {}
   throw new Error("No customer email address is available in Firebase Auth or the customer profile.");
 }
