@@ -6,6 +6,7 @@ import './admin.css';
 import WithdrawalAdmin from './WithdrawalAdmin';
 import AdminDeposits from './AdminDeposits';
 import AdminCryptoWallets from '../crypto/AdminCryptoWallets.jsx';
+import AdminBtcDeposits from '../crypto/AdminBtcDeposits.jsx';
 import SupportAdmin from './SupportAdmin.jsx';
 import {AdminPayments,AdminCards,AdminAudit,AdminCustomerDirectory,AdminOnboardingReview} from './AdminServiceModules.jsx';
 const label=s=>String(s||'unknown').replaceAll('_',' ');
@@ -23,7 +24,7 @@ export default function AdminPanel({user,onExit}){
  {!loading&&tab==='overview'&&<><div className="admin-hero"><small>OPERATIONS SNAPSHOT</small><h2>Customer operations, at a glance.</h2><p>Review onboarding and virtual card issuance status.</p></div><div className="admin-kpis">{[['CUSTOMERS',customers.length],['APPLICATIONS TO REVIEW',apps.filter(a=>a.status==='submitted').length],['VIRTUAL CARDS ISSUED',0],['ISSUANCE STATUS','Unavailable']].map(x=><article key={x[0]}><small>{x[0]}</small><b>{x[1]}</b></article>)}</div><div className="admin-box"><h3>Recent applications</h3>{apps.slice(0,6).map(a=><div className="admin-line" key={a.id}><span><b>{a.legalName||'Applicant'}</b><small>{a.countryCode} · {a.customerType}</small></span><em>{label(a.status)}</em></div>)}</div></>}
  {!loading&&tab==='customers'&&<AdminCustomerDirectory customers={customers} filtered={filtered} search={search} setSearch={setSearch} label={label}/>}
  {!loading&&tab==='test-ledger'&&<AdminDeposits customers={customers} user={user}/>}
- {!loading&&tab==='deposits'&&<div className="admin-box"><h3>Provider deposit operations</h3><p>No banking or payment provider is connected for live customer deposits. This area is reserved for provider-confirmed deposit events, reconciliation, exceptions and audit history.</p><b className="test-pill">LIVE DEPOSIT PROVIDER NOT CONNECTED</b></div>}
+ {!loading&&tab==='deposits'&&<div className="admin-box"><AdminBtcDeposits user={user}/></div>}
  {!loading&&tab==='applications'&&<AdminOnboardingReview apps={apps} busy={busy} review={review} label={label}/>}
  {!loading&&tab==='payments'&&<AdminPayments/>}
  {!loading&&tab==='crypto'&&<AdminCryptoWallets user={user} />}
