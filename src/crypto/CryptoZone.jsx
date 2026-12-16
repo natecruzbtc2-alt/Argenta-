@@ -14,7 +14,7 @@ const ASSETS=[
 export default function CryptoZone(){
  const [destinations,setDestinations]=useState([]),[loadError,setLoadError]=useState('');
  useEffect(()=>{let alive=true;(async()=>{try{
-  const snap=await getDocs(query(collection(db,'cryptoWalletDestinations'),where('status','==','active')));
+  const snap=await getDocs(query(collection(db,'cryptoWalletDestinations'),where('status','==','active'),where('depositEnabled','==',true),where('custodyVerified','==',true)));
   if(alive)setDestinations(snap.docs.map(d=>({id:d.id,...d.data()})));
  }catch(e){if(alive)setLoadError('Deposit configuration is not currently available.');}})();return()=>{alive=false}},[]);
  const isDepositEnabled=networkCode=>destinations.some(item=>
