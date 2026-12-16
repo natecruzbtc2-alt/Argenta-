@@ -69,3 +69,41 @@ The current schema includes users, admin users, sessions, verification/reset tok
 Historical callable ledger and wallet-verification code was inspected on `security/hardening-before-public-pentest` in `functions/index.js`, `functions/ledger.js`, `src/portal/LedgerTransfers.jsx`, `src/portal/LedgerHistory.jsx` and `src/portal/SelfCustodyWallets.jsx`. Those files depend on Firebase Admin/Functions/Firestore and must not be deployed or copied as-is. Their validation and transaction invariants are the useful migration evidence.
 
 The Hetzner API implementation and live PostgreSQL schema are currently on the server; the API source was not found in the GitHub migration branch at the time this matrix was prepared. Therefore route names marked “proposed” are design targets, not existing endpoints. Reconcile this document against the exact server source and migration files before the next implementation commit.
+
+
+## Additional source audit: support, EUR practice accounts and BTC review
+
+A further pass inspected the following historical branch files: `src/portal/SupportPanel.jsx`, `src/portal/SupportAdmin.jsx`, `src/crypto/AdminBtcDeposits.jsx`, `src/crypto/deposit-networks.js`, `src/crypto/deposit-policy.js`, and the EUR account provisioning helper in `src/portal/Portal.jsx`.
+
+### Support ticket workflow
+
+The legacy customer component creates a `supportRequests` record with owner UID/email, subject (max 120), category, message (15–4,000 characters), open status and timestamps; customer history is capped at 50. It explicitly warns customers not to submit passwords, recovery phrases or private keys.
+
+The admin component lists up to 200 tickets, saves a reply (max 4,000), status, responder UID and reply timestamp, then writes a separate `adminAuditLog` event named `support_reply_sent`. These are two independent Firestore writes, so a reply can persist while its audit write fails. The Hetzner implementation should combine reply/status update and audit insert in one PostgreSQL transaction, with the actor derived from the authenticated server session. Prefer a reply-history table over a single mutable `adminReply` field if multiple replies are needed. This remains a schema/API gap.
+
+### Automatic EUR account provisioning
+
+The historical helper `ensureDefaultEurAccount(uid)` checks that the user is not an enabled admin, then creates a zero-balance EUR account with `demo_balance`, `simulated`, `isRealFunds:false`, and a deterministic reference. It is invoked during signup and login. This is a convenience provisioning feature, not a real bank account or IBAN.
+
+In Hetzner, implement provisioning only on the server after successful account creation or authenticated login, using the authenticated user ID from the session—not a client-supplied UID. Make it idempotent with a unique owner/currency constraint and a database transaction. Exclude administrators. Keep the account explicitly demo-only and do not represent its reference as an IBAN or external payment destination. The current schema supports bank accounts, but the API checkpoint does not yet implement this provisioning behavior.
+
+### BTC manual deposit queue
+
+The historical admin queue reads BTC deposit submissions, displays amount in satoshis, TXID, destination and customer UID, and links to a public block explorer. Admin actions change status from `pending_review` to `reviewed` or `rejected`, record reviewer/time and a review note. The UI explicitly states that marking a TXID reviewed does not credit the customer's balance.
+
+The Hetzner version, if retained, must remain a manual evidence/review workflow. Add a dedicated `btc_deposit_requests` table and owner-scoped submission/list routes plus admin-only review routes. Validate TXID syntax and amount representation; store review actor/time and append audit in the same transaction. Do not create a ledger entry or change any balance from the manual review action.
+
+### Multichain deposit policy boundary
+
+The historical policy lists BTC, ETH, ERC-20 USDT and SOL mainnets but sets every network `enabled:false`, receiving address null/unconfigured and confirmation policy null. Its pure policy helper checks network/asset/hash/positive atomic amount/confirmation count/configured threshold/destination verification/destination match/finality/duplicate status. A separate helper emits a *credit instruction* only after a verified observation and admin approval; it does not itself verify a chain, persist a deposit or post a ledger entry.
+
+This confirms the correct target boundary: no mainnet deposits or credits until a trusted chain-observation service, custody destination verification, confirmation/finality policy, duplicate/idempotency enforcement, admin review and atomic ledger posting are independently implemented and tested. Keep all networks disabled in the target configuration.
+
+### New explicit schema gaps
+
+- `support_requests` plus preferably `support_replies` (or equivalent append-only reply history).
+- `btc_deposit_requests` for manual TXID review only.
+- Unique constraint or equivalent invariant for one default EUR demo account per customer/currency.
+- If wallet ownership verification is retained: wallet challenge, wallet link and unique address-claim tables as described above.
+
+These are not yet present in the current Hetzner PostgreSQL schema checkpoint. Do not treat their existence in historical Firestore branches as proof they exist in PostgreSQL.
