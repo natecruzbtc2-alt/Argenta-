@@ -13,13 +13,13 @@ export default function AdminBtcDeposits({user}){
  useEffect(()=>{refresh().catch(e=>setMessage('Could not load BTC deposit submissions: '+e.message));},[]);
  async function review(item,status){
   if(item.status!=='pending_review')return;
-  const note=status==='verified'
+  const note=status==='reviewed'
    ?'Admin independently reviewed the public Bitcoin transaction details.'
    :'Bitcoin transaction could not be verified against the submitted details.';
   setBusy(true);setMessage('');
   try{
    await updateDoc(doc(db,'btcDepositRequests',item.id),{status,reviewedBy:user.uid,reviewedAt:serverTimestamp(),reviewNote:note});
-   setMessage(status==='verified'?'TXID marked reviewed. No customer balance was credited.':'Submission marked rejected.');
+   setMessage(status==='reviewed'?'TXID marked reviewed. No customer balance was credited.':'Submission marked rejected.');
    await refresh();
   }catch(e){setMessage('Review update failed: '+e.message);}
   finally{setBusy(false);}
@@ -29,7 +29,7 @@ export default function AdminBtcDeposits({user}){
   <div className="box-head"><div><h3>BTC deposit submissions</h3><p>{items.filter(x=>x.status==='pending_review').length} awaiting review</p></div><button className="refresh" onClick={()=>refresh()}><RefreshCw size={14}/> Refresh</button></div>
   {items.length?items.map(item=><article className="admin-btc-deposit-row" key={item.id}>
    <div><b>{btc(item.amountSats)} BTC · {item.status.replaceAll('_',' ')}</b><small>Customer UID: {item.ownerUid}</small><small>Submitted: {item.createdAt?.toDate?.().toLocaleString?.()||'—'}</small><code>{item.txid}</code><a href={'https://mempool.space/tx/'+item.txid} target="_blank" rel="noreferrer">Inspect on mempool.space <ExternalLink size={13}/></a><small>Destination: {item.depositAddress}</small>{item.reviewNote&&<small>{item.reviewNote}</small>}</div>
-   {item.status==='pending_review'?<div className="admin-btc-actions"><button disabled={busy} onClick={()=>review(item,'verified')}><CheckCircle2 size={14}/> Mark reviewed</button><button disabled={busy} className="secondary" onClick={()=>review(item,'rejected')}>Reject</button></div>:<span className="test-pill">{item.status}</span>}
+   {item.status==='pending_review'?<div className="admin-btc-actions"><button disabled={busy} onClick={()=>review(item,'reviewed')}><CheckCircle2 size={14}/> Mark reviewed</button><button disabled={busy} className="secondary" onClick={()=>review(item,'rejected')}>Reject</button></div>:<span className="test-pill">{item.status}</span>}
   </article>):<p>No BTC deposit references have been submitted.</p>}
   {message&&<p className="admin-message">{message}</p>}
  </div>;
