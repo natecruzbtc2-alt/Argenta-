@@ -24,7 +24,7 @@ async function fbGet(path, token, project) {
 async function fbPatch(path, token, project, fields, updateTime) {
   const mask = Object.keys(fields).map(k => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join("&");
   const url = `${fsBase(project)}/${path}?${mask}&currentDocument.updateTime=${encodeURIComponent(updateTime)}`;
-  const r = await fetch(url, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(fields).map(([k,v]) => [k,fv(v)])) }) });
+  const r = await fetch(url, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(fields).map(([k,v]) => [k,k === "reviewedAt" ? { timestampValue: v } : fv(v)])) }) });
   if (!r.ok) throw new Error(`Firestore update failed (${r.status}).`);
   return r.json();
 }
