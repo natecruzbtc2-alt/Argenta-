@@ -10,20 +10,20 @@ const CURRENCIES = new Set(["EUR", "GBP", "USD", "CHF", "SEK", "NOK", "DKK", "PL
 const sides = new Set(["debit", "credit"]);
 
 export function createLedger() {
-  return { accounts: {}, journals: [], idempotencyKeys: {} };
+  return Object.freeze({ accounts: Object.freeze({}), journals: Object.freeze([]), idempotencyKeys: Object.freeze({}) });
 }
 
 export function openAccount(ledger, { accountId, customerId, currency = "EUR" }) {
   if (!accountId || !customerId) throw new Error("accountId and customerId are required");
   if (!CURRENCIES.has(currency)) throw new Error("Unsupported currency");
   if (ledger.accounts[accountId]) throw new Error("Account already exists");
-  return {
+  return Object.freeze({
     ...ledger,
-    accounts: {
+    accounts: Object.freeze({
       ...ledger.accounts,
       [accountId]: Object.freeze({ accountId, customerId, currency, status: "active" }),
-    },
-  };
+    }),
+  });
 }
 
 export function getBalance(ledger, accountId) {
@@ -78,19 +78,27 @@ export function postJournal(ledger, {
     if (!original) throw new Error("Original journal to reverse was not found");
     if (original.currency !== currency) throw new Error("Reversal currency must match the original journal");
     if (ledger.journals.some(x => x.reversalOf === reversalOf)) throw new Error("Journal has already been reversed");
+    const expected = original.entries.map(entry => ({
+      accountId: entry.accountId,
+      side: entry.side === "debit" ? "credit" : "debit",
+      amountMinor: entry.amountMinor,
+    }));
+    if (JSON.stringify(normalized) !== JSON.stringify(expected)) {
+      throw new Error("Reversal entries must exactly offset the original journal");
+    }
   }
   const journal = Object.freeze({
     journalId, type, currency, reference, reversalOf,
     createdAt, status: "posted", entries: Object.freeze(normalized),
   });
-  return {
+  return Object.freeze({
     ...ledger,
-    journals: [...ledger.journals, journal],
-    idempotencyKeys: {
+    journals: Object.freeze([...ledger.journals, journal]),
+    idempotencyKeys: Object.freeze({
       ...ledger.idempotencyKeys,
       [idempotencyKey]: Object.freeze({ journalId, fingerprint: requestFingerprint }),
-    },
-  };
+    }),
+  });
 }
 
 export function postTransfer(ledger, {
