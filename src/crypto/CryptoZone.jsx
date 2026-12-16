@@ -35,7 +35,7 @@ export default function CryptoZone({user}){
   try{
    await setDoc(doc(db,'btcDepositRequests',hash),{ownerUid:user.uid,asset:'BTC',network:'Bitcoin',networkCode:'btc-bitcoin',depositAddress:destination.address,txid:hash,amountSats:Number(sats),status:'pending_review',createdAt:serverTimestamp()});
    setTxid('');setAmount('');setSubmitMessage('Deposit reference submitted for manual review. No balance has been credited.');
-   const snap=await getDocs(query(collection(db,'btcDepositRequests'),where('ownerUid','==',user.uid),orderBy('createdAt','desc')));
+   const snap=await getDocs(query(collection(db,'btcDepositRequests'),where('ownerUid','==',user.uid)));
    setRequests(snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
   }catch(e){setSubmitMessage(e.code==='permission-denied'?'Submission was blocked by the deposit security rules. Refresh and try again.':e.code==='already-exists'?'This transaction ID has already been submitted.':'Could not submit deposit reference: '+e.message);}
   finally{setSubmitting(false);}
