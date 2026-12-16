@@ -94,17 +94,17 @@ function Home(){
   </>
 }
 
-function DetailPage({page}){
+function DetailPage({page,isSupport=false}){
   const Icon=page.icon;
   return <section className={page.featured?'in-detail in-detail-featured':'in-detail'}>
     <div className="in-detail-top"><span className="in-eyebrow">{page.eyebrow}</span><span>INTENEGRA / {page.eyebrow.split(' ')[0]}</span></div>
     <div className="in-detail-layout"><div><div className="in-detail-icon"><Icon size={26}/></div><h1>{page.title}</h1><p className="in-detail-intro">{page.intro}</p><a className="in-button" href="/app">Enter client access <ArrowUpRight size={17}/></a></div><div className="in-detail-points">{page.points.map(([title,copy],i)=><article key={title}><span>0{i+1}</span><div><h2>{title}</h2><p>{copy}</p></div></article>)}</div></div>
-    {page.featured&&<><div className="in-crypto-wallet-area"><WalletConnect/></div><div className="in-crypto-status"><ShieldCheck size={17}/><p>MetaMask and Trust Wallet are the only supported wallet apps. Wallet connection reads public blockchain data; signing and transaction approval stay inside your chosen wallet. No custody, exchange or fiat on/off-ramp is provided by InteNegra.</p></div></>}
+    {isSupport&&<section className="in-support-contact"><div><span className="in-eyebrow">REGISTERED CUSTOMERS</span><h2>Speak to the support team.</h2><p>Sign in to send a secure support request, receive a ticket reference and track replies from the InteNegra operations team.</p><a className="in-button" href="/app/support">Open customer support <ArrowUpRight size={17}/></a></div><div className="in-support-note"><ShieldCheck size={22}/><b>Secure, trackable requests</b><span>Your messages are linked to your customer account. Never share passwords, one-time codes or wallet recovery phrases.</span></div></section>}{page.featured&&<><div className="in-crypto-wallet-area"><WalletConnect/></div><div className="in-crypto-status"><ShieldCheck size={17}/><p>MetaMask and Trust Wallet are the only supported wallet apps. Wallet connection reads public blockchain data; signing and transaction approval stay inside your chosen wallet. No custody, exchange or fiat on/off-ramp is provided by InteNegra.</p></div></>}
   </section>
 }
 
 export default function PublicSite(){
   const path=window.location.pathname.replace(/\/$/,'')||'/';
   const page=content[path];
-  return <main className="in-public"><Header active={path}/>{page?<DetailPage page={page}/>:<Home/>}<Footer/></main>
+  return <main className="in-public"><Header active={path}/>{page?<DetailPage page={page} isSupport={path==='/contact'}/>:<Home/>}<Footer/></main>
 }
