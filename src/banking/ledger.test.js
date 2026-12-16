@@ -100,3 +100,27 @@ test("currency mismatch is rejected", () => {
     fromAccountId: "a", toAccountId: "b", amountMinor: 100, currency: "EUR",
   }), /currency/);
 });
+
+test("ledger state and posted journals are immutable", () => {
+  const ledger = fundedLedger();
+  assert.equal(Object.isFrozen(ledger), true);
+  assert.equal(Object.isFrozen(ledger.journals), true);
+  assert.equal(Object.isFrozen(ledger.journals[0]), true);
+  assert.equal(Object.isFrozen(ledger.journals[0].entries), true);
+  assert.throws(() => ledger.journals.push({ journalId: "tamper" }), TypeError);
+});
+
+test("reversal journal must exactly offset the original", () => {
+  const ledger = postTransfer(fundedLedger(), {
+    transferId: "transfer-9", idempotencyKey: "transfer-9-key",
+    fromAccountId: "customer-1", toAccountId: "customer-2", amountMinor: 1000, currency: "EUR",
+  });
+  assert.throws(() => postJournal(ledger, {
+    journalId: "bad-reversal", idempotencyKey: "bad-reversal-key", type: "reversal",
+    currency: "EUR", reversalOf: "transfer-9",
+    entries: [
+      { accountId: "customer-1", side: "credit", amountMinor: 999 },
+      { accountId: "customer-2", side: "debit", amountMinor: 999 },
+    ],
+  }), /exactly offset/);
+});
