@@ -216,3 +216,108 @@ Not inspected / not established yet:
 4. Compare all files on `staging/hetzner-api-migration` with legacy evidence branch; identify any remaining Firebase references and files not yet wired to the API.
 5. Update this document with exact API routes, SQL objects, auth scopes, audit events, validation and tests as each replacement is implemented.
 6. Only after feature parity and tests, remove Firebase/Cloudflare/Supabase legacy files and deployment workflows from the migration branch. Do not touch production or change public DNS without explicit approval.
+
+
+## 11. Expanded audit: divergent legacy branches
+
+A second pass examined the repository branch list and compared selected branches against `feature/intenegra-multipage-rebuild`. This revealed substantial additional work outside the baseline branch. These branches are **divergent historical evidence**, not automatically safe/current features. The comparison results showed them ahead by 6–76 commits and behind by 75–76 commits; do not merge them wholesale. Review the relevant commits and tests individually before porting any behavior.
+
+### Branches requiring targeted review
+
+| Branch | Additional evidence found | Migration decision |
+|---|---|---|
+| `security/hardening-before-public-pentest` | Firebase Functions v2 callable backend; server-side wallet ownership signature verification; Firestore-backed internal ledger; extended Firestore rules and tests; Firestore indexes; customer ledger history/transfers; self-custody wallet UI; support for wallet verification. | Important additional scope. Port only required behavior to Hetzner Node/PostgreSQL after security review; never deploy Firebase Functions. |
+| `feature/ledger-history-security-readiness` | Similar callable ledger functions, customer ledger accounts/journals/entries/idempotency, ledger history/transfers, self-custody wallet verification, rules tests and indexes. | Historical implementation evidence; compare to the security branch and avoid duplicating work. |
+| `feature/approved-treasury-wallet-registry` | `src/config/treasuryWallets.js` contains proposed ETH/BTC/TRON USDT treasury addresses, all explicitly pending activation with transfers disabled. | Do not import/activate addresses until independent control/ownership verification and separate-admin approval. |
+| `feat/multichain-deposit-foundation` | BTC, ETH, ERC-20 USDT and SOL network metadata; deposit observation policy; confirmation/finality/destination/duplicate checks; admin credit-instruction builder; tests. All networks disabled and receiving addresses unconfigured. | Preserve as policy/test evidence only; requires trusted chain watcher, finality policy, ownership verification, custody and DB idempotency before any live deposit. |
+| `feat/bitcoin-deposit-requests` | Admin BTC manual review queue reads `btcDepositRequests`, displays TXID and explorer link, marks reviewed/rejected, explicitly does not credit balance. | Collection/API/UI not in baseline schema. Decide whether manual evidence submission remains in scope; never credit from manual review alone. |
+| `fix/retry-failed-approval-notification` | Later Worker/email retry work and additional support UI/modules. | Inspect notification state machine and retry semantics; do not copy Firebase Worker. |
+| `fix/firestore-reviewed-at-timestamp` | Additional Worker/rules timestamp changes. | Historical fix evidence; use database-native timestamps and atomic state transitions on target. |
+| `fix/firestore-crypto-rules-compilation` | Additional crypto rules, deposit policy files/tests, BTC admin deposits, multichain support. | Preserve security test intent; reimplement as API/DB tests. |
+| `fix/firebase-customer-email-lookup`, `fix/customer-email-verification-delivery`, `fix/customer-email-notifications` | Later changes to Firebase email lookup/verification and Worker notifications. | Inspect source diffs before defining target email parity; email provider is not currently configured on Hetzner. |
+| `fix/admin-customer-ledger-sync` | Later Firestore ledger, admin adjustment, ledger history and transfer UI. | Review server/client split and permission tests; never allow browser balance writes in target. |
+| `feat/automatic-customer-eur-account`, `fix/ensure-eur-account-before-dashboard`, `fix/customer-eur-account-read-permission` | Automatic customer EUR account provisioning and related read/access fixes. | Determine if this behavior is desired; target account provisioning must be transactional, server-owned and explicitly demo-only until real banking rails exist. |
+
+## 12. Additional Firebase Functions discovered outside the baseline branch
+
+On `security/hardening-before-public-pentest`, source files `functions/index.js` and `functions/ledger.js` implement a second backend layer using Firebase Admin SDK and Firebase Functions v2. These are separate from the Cloudflare Worker.
+
+### Callable function exports
+
+- `createLedgerAccount`: requires authenticated, email-verified administrator; checks `adminUsers/{uid}.enabled`; creates a zero-balance `ledgerAccounts` document for a specified owner UID, currency and account name.
+- `postInternalTransfer`: requires authenticated, email-verified customer; validates distinct source/destination account IDs, positive integer minor units (maximum 1,000,000,000), supported currency, 16–128 character idempotency key and reference max 120; transaction checks account ownership, active status, same currency, sufficient source balance and safe destination balance; updates both account balances, creates posted journal, debit/credit entries and idempotency record atomically.
+- `createWalletVerificationChallenge`: authenticated user; Ethereum or TRON address normalization; exact configured application-origin check; per-user/network 15-second challenge rate limit; random 48-hex challenge ID and nonce; five-minute expiry; challenge explicitly says signature does not authorize transfers.
+- `verifyWalletOwnership`: authenticated owner-only challenge; single-use challenge consumed transactionally; verifies Ethereum EIP-191 personal-sign or TRON TIP-191 signature; enforces one owner per address/network; replaces prior wallet claim atomically; stores verified wallet link.
+
+Functions are configured for region `europe-west2`, max instances 10. The wallet challenge callable requires `APP_ORIGIN` to be configured to an exact HTTPS origin (localhost HTTP allowed for local development). The source README says the Firebase Functions deployment requires the Blaze plan. This was a Firebase deployment dependency, not a requirement for Hetzner.
+
+### Additional Firestore collections discovered
+
+The expanded Firestore rules at the security branch include these additional paths:
+
+| Collection | Purpose evidenced by source | Target decision |
+|---|---|---|
+| `walletLinks` | Server-created verified wallet links; owner read-only. | Add a PostgreSQL wallet-link record only if ownership verification is implemented; unique owner/network/address constraints. |
+| `walletChallenges` | Single-use, expiring wallet-signature challenge; browser access denied. | Server-only challenge table with expiry, consumed timestamp and replay protection. |
+| `walletChallengeLimits` | Per-user/network challenge rate limiting. | API rate limit or DB-backed per-user/network throttle. |
+| `walletAddressClaims` | Unique ownership claim for chain/address. | Unique normalized chain/address constraint; atomic relink policy. |
+| `ledgerAccounts` | Customer-owned internal accounts with currency, status, balances and available balance. | Map to `bank_accounts` only after reconciling field/status semantics; keep demo/simulated markers. |
+| `ledgerJournals` | Posted internal transfer journals, source/destination, owner, currency, amount and balanced totals. | Map to `ledger_journals`; use DB transaction/function. |
+| `ledgerEntries` | Debit/credit entries linked to journal and account. | Map to `ledger_entries`; append-only. |
+| `ledgerIdempotency` | Unique transfer retry key and original request binding. | Map to unique idempotency key in PostgreSQL; reject reuse with different parameters. |
+| `adminLedgerAdjustments` | Admin adjustment request/workflow records. | Not in baseline schema; decide whether to add as a separate adjustment request/audit model. |
+| `supportRequests` | Customer support tickets; customer creates/lists own tickets; admins list/reply/update status and write audit. | Not in baseline schema; add customer-scoped support API and admin response/audit API if retained. |
+| `btcDepositRequests` | Appears on `feat/bitcoin-deposit-requests`; manual TXID review queue only. | Not in baseline schema; separate evidence-submission table if retained, no automatic credit. |
+
+The expanded rule file also includes `internalTestCards` and the original collections. A complete path inventory from this branch is: `adminUsers`, `customerProfiles`, `onboardingApplications`, `bankAccounts`, `walletLinks`, `walletChallenges`, `walletChallengeLimits`, `walletAddressClaims`, `paymentRequests`, `accountLedger`, `withdrawalRequests`, `internalTestCards`, `adminAuditLog`, `ledgerAccounts`, `adminLedgerAdjustments`, `ledgerJournals`, `ledgerEntries`, `ledgerIdempotency`, and the catch-all default-deny rule. Other feature branches add `supportRequests` and `btcDepositRequests`.
+
+### Ledger implementation caveat
+
+The historical Functions implementation records internal book transfers only and explicitly disclaims external settlement. It directly updates two `ledgerAccounts.balanceMinor` fields within a Firestore transaction and creates matching debit/credit entries. This is safer than client-side writes but remains a Firestore-specific implementation. The Hetzner replacement must implement the same business invariants using PostgreSQL transactions and the restricted ledger posting function; do not copy the old Firebase Functions SDK or data model blindly.
+
+### Wallet ownership verification caveat
+
+The old `SelfCustodyWallets.jsx` branch reads USDT balance from a public Ethereum JSON-RPC endpoint, uses MetaMask/Trust Wallet EIP-1193, and contains a UI gate `VITE_WALLET_VERIFICATION_ENABLED`. It calls the Firebase callable verification functions only when enabled. The Functions README says the UI must not be deployed before Functions and Firestore rules, while the component itself fails closed if verification is not configured. This feature is distinct from the simpler wallet-connect-only component in the baseline branch. If retained, port the challenge/signature verification to Node and PostgreSQL; do not accept a browser-supplied `verified: true` flag.
+
+## 13. Additional historical source behavior to inventory
+
+- `supportRequests`: customer creates ticket with subject max 120, category, message 15–4,000 chars, status open, owner UID/email, created/updated timestamps; customer list capped at 50. Admin list capped at 200; admin response max 4,000 chars, status and repliedBy/repliedAt fields updated; audit action `support_reply_sent`.
+- `btcDepositRequests`: admin reads latest records ordered by creation; shows BTC amount in satoshis converted to BTC, owner UID, submitted TXID, destination and timestamp; links to mempool.space; review states `reviewed` or `rejected`; UI explicitly states marking reviewed does not credit customer balance.
+- `CRYPTO_DEPOSIT_NETWORKS` in the multichain branch defines disabled mainnet metadata for BTC, native ETH, USDT ERC-20 and SOL; receivingAddress null, requiredConfirmations null, enabled false. Network metadata includes chain family, decimals, wallet provider names and transaction hash regex.
+- `evaluateDepositObservation` checks network/asset/hash/amount, integer confirmation count, configured confirmation policy, destination verification/match, chain finality and duplicate flag. It is a pure policy check, not an RPC verifier.
+- `createAdminDepositCreditInstruction` requires pending_admin_review, verified/eligible chain observation, owner, network, asset, atomic-unit amount, TXID, authenticated admin identity and idempotency key; emits a ready-for-server-ledger instruction only. Persistence/chain verification are explicitly external requirements.
+- `TREASURY_DESTINATIONS` in the treasury registry branch defines proposed ETH/BTC/TRON USDT addresses as `pending_admin_activation`, `transfersEnabled:false`; configuration itself states it is not active and must not be used until trusted backend, validation, approval and monitoring exist. Do not expose or activate these values without independent verification.
+
+## 14. Commit-history audit
+
+The legacy feature branch contains at least 200 commits across the two history pages inspected. The commit subjects show a substantial number of small implementation and repair steps that are not visible from the final source alone. The history includes, among others:
+
+- Initial React/Vite app and branding; GitHub Pages path/workflow and Firebase Hosting setup.
+- Supabase schema/client introduction followed by replacement with Firebase SDK and Firebase client initialization.
+- Firestore customer security rules; Firebase Hosting and Firestore rules deployment; Firebase web config fallback and API-key casing fixes.
+- Customer authentication/dashboard; Google sign-in; admin allowlist diagnostics and admin console.
+- Withdrawal UI, security rules, Cloudflare Worker deployment config, verified-email approval email, email-status updates, and Firestore query/index workarounds.
+- Admin demo account creation and funding ledger; simulated-account restrictions; customer balance disclosures; audited balance adjustment rules.
+- Branding, responsive design, mobile navigation and accessibility fixes; explicit non-issued card status and removal of internal card-number generator.
+- Crypto provider-neutral transaction state machine, event idempotency, MetaMask/Trust Wallet-only connector, EIP-1193 handling, ETH mainnet-only initial display.
+- Crypto destination validation, per-network address formats, canonical destination, second-admin approval, atomic audit, server timestamps, Firestore rule compilation/consolidation fixes.
+- Three-hour manual wallet rotation countdown and explicit documentation that automatic rotation is not implemented.
+- Multiple documentation and test updates.
+
+The commit list inspected is not a complete all-branch Git history. In particular, later feature branches contain additional Cloud Functions, ledger history, support, BTC deposit and multichain work. Continue inspecting the branch-specific commit diffs before deciding feature parity.
+
+## 15. Updated target migration gaps
+
+The original PostgreSQL schema/API does **not yet** cover all additional branch evidence. Add these explicit decisions to the backlog:
+
+1. Support ticket/customer support workflow (`supportRequests`) — missing PostgreSQL table/API/UI replacement.
+2. Verified wallet ownership challenge, single-use nonce, signature verification and unique wallet claims — missing from Hetzner target.
+3. Internal ledger accounts/journals/entries/idempotency parity — reconcile historical Functions model with current schema; don't maintain two conflicting ledger models.
+4. Admin ledger adjustment request workflow — missing explicit table/API.
+5. BTC deposit submission/manual review queue — decide whether to implement; never imply review equals credit.
+6. Multichain deposit observation policy — retain pure tests if desired, but mainnet disabled until trusted RPC/indexer, finality, verified treasury custody and admin controls.
+7. Internal test-card references — still not mapped to PostgreSQL.
+8. Email verification/password reset/customer notification — multiple later Firebase branches contain work beyond baseline; inspect exact diffs and port using a configured email provider.
+9. Automatic EUR account provisioning — review related branches and desired semantics; no real IBAN/payment rail implied.
+10. GitHub Actions deploy paths — baseline has Firebase Hosting workflows; divergent branches include Cloudflare Worker deploy and Firestore rules tests workflows. All legacy deployment paths must be retired in favor of explicit Hetzner deployment after cutover.
+
