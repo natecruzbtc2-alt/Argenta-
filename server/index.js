@@ -237,7 +237,7 @@ app.post('/api/auth/register', authLimiter, async (req, res, next) => {
     ? req.body.preferredName.trim()
     : '';
 
-  if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || email.length > 254) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return res.status(400).json({ error: 'Enter a valid email address' });
   }
 
