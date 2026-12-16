@@ -42,6 +42,7 @@ function pendingDestination(network) {
   const { id, ...fields } = network;
   return {
     ...fields,
+    networkCode: id,
     label: 'Test treasury',
     status: 'pending_approval',
     createdBy: 'submitter',
