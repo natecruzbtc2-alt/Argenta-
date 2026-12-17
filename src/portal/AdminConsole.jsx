@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import AdminSupportQueue from './AdminSupportQueue';
 
 const buttonStyle = {
   border: '1px solid #cbd5cf',
@@ -84,6 +85,7 @@ export default function AdminConsole({ onExit }) {
         ))}
         <p style={{ color: '#77857c', fontSize: 12, marginTop: 24 }}>This console currently handles onboarding review only. It does not activate accounts, transfer funds, send email, or enable crypto operations.</p>
       </section>
+      <section style={{ maxWidth: 1050, margin: '0 auto' }}><AdminSupportQueue /></section>
     </main>
   );
 }
