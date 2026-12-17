@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { parseRequestAmount, REQUEST_CURRENCIES } from './financial-request-validation.js';
 
 const migration = await readFile(new URL('./migrations/003_financial_requests.sql', import.meta.url), 'utf8');
 const server = await readFile(new URL('./index.js', import.meta.url), 'utf8');
@@ -39,4 +40,21 @@ test('request review records do not invoke ledger or payout operations', () => {
   assert.match(server, /emailSent: false/);
   assert.match(server, /No funds have been transferred/);
   assert.match(server, /No payment has been sent/);
+});
+
+test('financial request amounts are converted exactly to minor units', () => {
+  assert.equal(parseRequestAmount('0.01'), 1);
+  assert.equal(parseRequestAmount('12'), 1200);
+  assert.equal(parseRequestAmount('12.3'), 1230);
+  assert.equal(parseRequestAmount('12.34'), 1234);
+  assert.equal(parseRequestAmount(5), 500);
+  assert.equal(parseRequestAmount('0.00'), null);
+  assert.equal(parseRequestAmount('-1.00'), null);
+  assert.equal(parseRequestAmount('1.234'), null);
+  assert.equal(parseRequestAmount('1e3'), null);
+  assert.equal(parseRequestAmount('1000000.01'), null);
+});
+
+test('financial request currencies are explicitly allowlisted', () => {
+  assert.deepEqual(REQUEST_CURRENCIES, ['EUR', 'GBP', 'USD']);
 });
