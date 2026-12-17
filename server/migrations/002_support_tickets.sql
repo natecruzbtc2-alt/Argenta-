@@ -13,6 +13,10 @@ CREATE TABLE support_tickets (
     closed_at TIMESTAMPTZ
 );
 
+-- Enforce customer message ownership in PostgreSQL as well as in the API.
+ALTER TABLE support_tickets
+    ADD CONSTRAINT support_tickets_id_user_unique UNIQUE (id, user_id);
+
 CREATE INDEX support_tickets_user_updated_idx
     ON support_tickets(user_id, updated_at DESC);
 CREATE INDEX support_tickets_status_updated_idx
@@ -26,6 +30,9 @@ CREATE TABLE support_messages (
     sender_admin_id UUID REFERENCES admin_users(user_id),
     body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 5000),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT support_message_customer_owns_ticket_fk
+      FOREIGN KEY (ticket_id, sender_user_id)
+      REFERENCES support_tickets(id, user_id),
     CHECK (
       (sender_type = 'customer' AND sender_user_id IS NOT NULL AND sender_admin_id IS NULL)
       OR
