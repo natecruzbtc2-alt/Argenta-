@@ -10,6 +10,7 @@ import {
   timingSafeEqual
 } from 'node:crypto';
 import { promisify } from 'node:util';
+import { REQUEST_CURRENCIES, parseRequestAmount } from './financial-request-validation.js';
 
 dotenv.config({ path: 'server/.env' });
 
@@ -650,6 +651,162 @@ async function requireAdmin(req, res, next) {
   }
 }
 
+function financialRequestRow(row) {
+  return {
+    id: row.id,
+    beneficiaryName: row.beneficiary_name ?? undefined,
+    destinationLabel: row.destination_label ?? undefined,
+    amountMinor: row.amount_minor,
+    currency: row.currency.trim(),
+    status: row.status,
+    reviewNote: row.review_note ?? null,
+    reviewedAt: row.reviewed_at ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    emailStatus: row.email_status ?? undefined,
+    customerEmail: row.customer_email ?? undefined,
+    customerName: row.preferred_name ?? undefined
+  };
+}
+
+// Customer request records are scoped exclusively to the authenticated session.
+// These routes do not debit balances, create ledger entries, send email or move funds.
+app.get('/api/payment-requests', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, beneficiary_name, amount_minor, currency, status,
+              review_note, reviewed_at, created_at, updated_at
+       FROM payment_requests
+       WHERE owner_user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 100`,
+      [req.user.id]
+    );
+    res.json({ requests: result.rows.map(financialRequestRow) });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/payment-requests', requireAuth, async (req, res, next) => {
+  const beneficiaryName = typeof req.body?.beneficiaryName === 'string'
+    ? req.body.beneficiaryName.trim() : '';
+  const amountMinor = parseRequestAmount(req.body?.amount);
+  const currency = typeof req.body?.currency === 'string'
+    ? req.body.currency.toUpperCase() : '';
+  if (beneficiaryName.length < 2 || beneficiaryName.length > 100) {
+    return res.status(400).json({ error: 'Beneficiary name must be between 2 and 100 characters' });
+  }
+  if (amountMinor === null) {
+    return res.status(400).json({ error: 'Enter a valid amount with up to two decimal places' });
+  }
+  if (!REQUEST_CURRENCIES.includes(currency)) {
+    return res.status(400).json({ error: 'Currency must be EUR, GBP or USD' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `INSERT INTO payment_requests (owner_user_id, beneficiary_name, amount_minor, currency)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, beneficiary_name, amount_minor, currency, status,
+                 review_note, reviewed_at, created_at, updated_at`,
+      [req.user.id, beneficiaryName, amountMinor, currency]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'payment_request_submitted', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ requestId: result.rows[0].id, amountMinor, currency, moneyMoved: false })]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ request: financialRequestRow(result.rows[0]), message: 'Payment request submitted for review. No payment has been sent.' });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
+app.post('/api/payment-requests/:id/cancel', requireAuth, async (req, res, next) => {
+  const { id } = req.params;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid request ID' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `UPDATE payment_requests
+       SET status = 'cancelled', updated_at = NOW()
+       WHERE id = $1 AND owner_user_id = $2 AND status = 'pending'
+       RETURNING id`,
+      [id, req.user.id]
+    );
+    if (result.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Only your pending payment requests can be cancelled' });
+    }
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'payment_request_cancelled', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ requestId: id, moneyMoved: false })]
+    );
+    await client.query('COMMIT');
+    res.json({ status: 'cancelled' });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
+app.get('/api/withdrawal-requests', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, amount_minor, currency, destination_label, status,
+              email_status, review_note, reviewed_at, created_at, updated_at
+       FROM withdrawal_requests
+       WHERE owner_user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 100`,
+      [req.user.id]
+    );
+    res.json({ requests: result.rows.map(financialRequestRow) });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/withdrawal-requests', requireAuth, async (req, res, next) => {
+  const destinationLabel = typeof req.body?.destinationLabel === 'string'
+    ? req.body.destinationLabel.trim() : '';
+  const amountMinor = parseRequestAmount(req.body?.amount);
+  const currency = typeof req.body?.currency === 'string'
+    ? req.body.currency.toUpperCase() : '';
+  if (destinationLabel.length < 1 || destinationLabel.length > 100) {
+    return res.status(400).json({ error: 'Destination label must be between 1 and 100 characters' });
+  }
+  if (amountMinor === null) {
+    return res.status(400).json({ error: 'Enter a valid amount with up to two decimal places' });
+  }
+  if (!REQUEST_CURRENCIES.includes(currency)) {
+    return res.status(400).json({ error: 'Currency must be EUR, GBP or USD' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `INSERT INTO withdrawal_requests (owner_user_id, amount_minor, currency, destination_label)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, amount_minor, currency, destination_label, status,
+                 email_status, review_note, reviewed_at, created_at, updated_at`,
+      [req.user.id, amountMinor, currency, destinationLabel]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'withdrawal_request_submitted', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ requestId: result.rows[0].id, amountMinor, currency, moneyMoved: false, emailSent: false })]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ request: financialRequestRow(result.rows[0]), message: 'Withdrawal request submitted for review. No funds have been transferred.' });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
 // Administrator onboarding queue. Customer identity is read from the database;
 // no customer or actor IDs are accepted from the request body.
 app.get('/api/admin/onboarding', requireAuth, requireAdmin, async (req, res, next) => {
@@ -795,6 +952,362 @@ app.post('/api/admin/onboarding/:id/:decision', requireAuth, requireAdmin, async
   } finally {
     client.release();
   }
+});
+
+
+const SUPPORT_STATUSES = ['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'];
+const SUPPORT_CATEGORIES = ['account', 'payments', 'cards', 'crypto', 'security', 'other'];
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function supportMessageRow(row) {
+  return {
+    id: row.id,
+    senderType: row.sender_type,
+    senderName: row.sender_name || (row.sender_type === 'admin' ? 'InteNegra Support' : 'Customer'),
+    body: row.body,
+    createdAt: row.created_at
+  };
+}
+
+async function getSupportMessages(ticketId) {
+  const result = await pool.query(
+    `SELECT m.id, m.sender_type, m.body, m.created_at,
+            CASE WHEN m.sender_type = 'admin' THEN 'InteNegra Support'
+                 ELSE COALESCE(u.preferred_name, 'You') END AS sender_name
+     FROM support_messages m
+     LEFT JOIN users u ON u.id = m.sender_user_id
+     WHERE m.ticket_id = $1
+     ORDER BY m.created_at ASC
+     LIMIT 500`,
+    [ticketId]
+  );
+  return result.rows.map(supportMessageRow);
+}
+
+// Customer support: every read and write is scoped to the authenticated session.
+app.get('/api/support/tickets', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, subject, category, status, created_at, updated_at, last_message_at
+       FROM support_tickets
+       WHERE user_id = $1
+       ORDER BY updated_at DESC
+       LIMIT 100`,
+      [req.user.id]
+    );
+    res.json({ tickets: result.rows });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/support/tickets', requireAuth, async (req, res, next) => {
+  const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim() : '';
+  const category = req.body?.category;
+  const body = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (subject.length < 3 || subject.length > 120) {
+    return res.status(400).json({ error: 'Subject must be between 3 and 120 characters' });
+  }
+  if (!SUPPORT_CATEGORIES.includes(category)) {
+    return res.status(400).json({ error: 'Choose a valid support category' });
+  }
+  if (body.length < 10 || body.length > 5000) {
+    return res.status(400).json({ error: 'Message must be between 10 and 5,000 characters' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ticket = await client.query(
+      `INSERT INTO support_tickets (user_id, subject, category)
+       VALUES ($1, $2, $3)
+       RETURNING id, subject, category, status, created_at, updated_at, last_message_at`,
+      [req.user.id, subject, category]
+    );
+    await client.query(
+      `INSERT INTO support_messages (ticket_id, sender_type, sender_user_id, body)
+       VALUES ($1, 'customer', $2, $3)`,
+      [ticket.rows[0].id, req.user.id, body]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ ticket: ticket.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
+app.get('/api/support/tickets/:id', requireAuth, async (req, res, next) => {
+  const { id } = req.params;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  try {
+    const result = await pool.query(
+      `SELECT id, subject, category, status, created_at, updated_at, last_message_at
+       FROM support_tickets WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id]
+    );
+    if (result.rowCount !== 1) return res.status(404).json({ error: 'Support ticket not found' });
+    res.json({ ticket: result.rows[0], messages: await getSupportMessages(id) });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/support/tickets/:id/messages', requireAuth, async (req, res, next) => {
+  const { id } = req.params;
+  const body = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  if (body.length < 1 || body.length > 5000) {
+    return res.status(400).json({ error: 'Reply must be between 1 and 5,000 characters' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ticket = await client.query(
+      'SELECT id, status FROM support_tickets WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      [id, req.user.id]
+    );
+    if (ticket.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Support ticket not found' });
+    }
+    if (ticket.rows[0].status === 'closed') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'This ticket is closed. Open a new ticket for further help.' });
+    }
+    await client.query(
+      `INSERT INTO support_messages (ticket_id, sender_type, sender_user_id, body)
+       VALUES ($1, 'customer', $2, $3)`,
+      [id, req.user.id, body]
+    );
+    await client.query(
+      `UPDATE support_tickets SET status = 'open', updated_at = NOW(),
+       last_message_at = NOW(), closed_at = NULL WHERE id = $1`,
+      [id]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ status: 'sent' });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
+// Admin review routes record workflow decisions only; approval is not a payout.
+const FINANCIAL_REVIEW_STATUSES = ['review', 'approved', 'rejected'];
+
+app.get('/api/admin/payment-requests', requireAuth, requireAdmin, async (req, res, next) => {
+  const status = req.query.status;
+  if (status && !['pending', ...FINANCIAL_REVIEW_STATUSES, 'cancelled'].includes(status)) {
+    return res.status(400).json({ error: 'Invalid payment request status filter' });
+  }
+  try {
+    const result = await pool.query(
+      `SELECT p.id, p.beneficiary_name, p.amount_minor, p.currency, p.status,
+              p.review_note, p.reviewed_at, p.created_at, p.updated_at,
+              u.email AS customer_email, u.preferred_name
+       FROM payment_requests p JOIN users u ON u.id = p.owner_user_id
+       WHERE ($1::text IS NULL OR p.status = $1)
+       ORDER BY CASE WHEN p.status IN ('pending', 'review') THEN 0 ELSE 1 END,
+                p.created_at ASC LIMIT 200`,
+      [status || null]
+    );
+    res.json({ requests: result.rows.map(financialRequestRow) });
+  } catch (error) { next(error); }
+});
+
+app.patch('/api/admin/payment-requests/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id } = req.params;
+  const status = req.body?.status;
+  const note = req.body?.note;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid request ID' });
+  if (!FINANCIAL_REVIEW_STATUSES.includes(status)) return res.status(400).json({ error: 'Status must be review, approved or rejected' });
+  if (note !== undefined && (typeof note !== 'string' || note.trim().length > 500)) return res.status(400).json({ error: 'Review note must be 500 characters or fewer' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const current = await client.query('SELECT owner_user_id, status FROM payment_requests WHERE id = $1 FOR UPDATE', [id]);
+    if (current.rowCount !== 1) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Payment request not found' }); }
+    if (!['pending', 'review'].includes(current.rows[0].status)) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'This payment request is already closed' }); }
+    if (status === 'review' && current.rows[0].status !== 'pending') { await client.query('ROLLBACK'); return res.status(409).json({ error: 'This request is already under review' }); }
+    await client.query(
+      `UPDATE payment_requests
+       SET status = $1, review_note = $2,
+           reviewed_by = CASE WHEN $1 IN ('approved', 'rejected') THEN $3 ELSE NULL END,
+           reviewed_at = CASE WHEN $1 IN ('approved', 'rejected') THEN NOW() ELSE NULL END,
+           updated_at = NOW()
+       WHERE id = $4`,
+      [status, note === undefined ? null : note.trim(), req.user.id, id]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'payment_request_reviewed', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ requestId: id, customerUserId: current.rows[0].owner_user_id, previousStatus: current.rows[0].status, newStatus: status, note: note === undefined ? null : note.trim(), moneyMoved: false })]
+    );
+    await client.query('COMMIT');
+    res.json({ status, moneyMoved: false });
+  } catch (error) { await client.query('ROLLBACK').catch(() => {}); next(error); }
+  finally { client.release(); }
+});
+
+app.get('/api/admin/withdrawal-requests', requireAuth, requireAdmin, async (req, res, next) => {
+  const status = req.query.status;
+  if (status && !['pending', ...FINANCIAL_REVIEW_STATUSES, 'rejected'].includes(status)) {
+    return res.status(400).json({ error: 'Invalid withdrawal request status filter' });
+  }
+  try {
+    const result = await pool.query(
+      `SELECT w.id, w.amount_minor, w.currency, w.destination_label, w.status,
+              w.email_status, w.review_note, w.reviewed_at, w.created_at, w.updated_at,
+              u.email AS customer_email, u.preferred_name
+       FROM withdrawal_requests w JOIN users u ON u.id = w.owner_user_id
+       WHERE ($1::text IS NULL OR w.status = $1)
+       ORDER BY CASE WHEN w.status IN ('pending', 'review') THEN 0 ELSE 1 END,
+                w.created_at ASC LIMIT 200`,
+      [status || null]
+    );
+    res.json({ requests: result.rows.map(financialRequestRow) });
+  } catch (error) { next(error); }
+});
+
+app.patch('/api/admin/withdrawal-requests/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id } = req.params;
+  const status = req.body?.status;
+  const note = req.body?.note;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid request ID' });
+  if (!FINANCIAL_REVIEW_STATUSES.includes(status)) return res.status(400).json({ error: 'Status must be review, approved or rejected' });
+  if (note !== undefined && (typeof note !== 'string' || note.trim().length > 500)) return res.status(400).json({ error: 'Review note must be 500 characters or fewer' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const current = await client.query('SELECT owner_user_id, status FROM withdrawal_requests WHERE id = $1 FOR UPDATE', [id]);
+    if (current.rowCount !== 1) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Withdrawal request not found' }); }
+    if (!['pending', 'review'].includes(current.rows[0].status)) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'This withdrawal request is already closed' }); }
+    if (status === 'review' && current.rows[0].status !== 'pending') { await client.query('ROLLBACK'); return res.status(409).json({ error: 'This request is already under review' }); }
+    await client.query(
+      `UPDATE withdrawal_requests
+       SET status = $1, review_note = $2,
+           reviewed_by = CASE WHEN $1 IN ('approved', 'rejected') THEN $3 ELSE NULL END,
+           reviewed_at = CASE WHEN $1 IN ('approved', 'rejected') THEN NOW() ELSE NULL END,
+           updated_at = NOW()
+       WHERE id = $4`,
+      [status, note === undefined ? null : note.trim(), req.user.id, id]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'withdrawal_request_reviewed', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ requestId: id, customerUserId: current.rows[0].owner_user_id, previousStatus: current.rows[0].status, newStatus: status, note: note === undefined ? null : note.trim(), moneyMoved: false, emailSent: false })]
+    );
+    await client.query('COMMIT');
+    res.json({ status, moneyMoved: false, emailSent: false });
+  } catch (error) { await client.query('ROLLBACK').catch(() => {}); next(error); }
+  finally { client.release(); }
+});
+
+// Admin support queue and replies. requireAdmin re-checks admin_users.enabled per request.
+app.get('/api/admin/support/tickets', requireAuth, requireAdmin, async (req, res, next) => {
+  const requestedStatus = req.query.status;
+  if (requestedStatus && !SUPPORT_STATUSES.includes(requestedStatus)) {
+    return res.status(400).json({ error: 'Invalid support status filter' });
+  }
+  try {
+    const result = await pool.query(
+      `SELECT t.id, t.subject, t.category, t.status, t.created_at, t.updated_at,
+              t.last_message_at, u.email, u.preferred_name
+       FROM support_tickets t JOIN users u ON u.id = t.user_id
+       WHERE ($1::text IS NULL OR t.status = $1)
+       ORDER BY CASE WHEN t.status IN ('open', 'in_progress') THEN 0 ELSE 1 END,
+                t.last_message_at ASC
+       LIMIT 200`,
+      [requestedStatus || null]
+    );
+    res.json({ tickets: result.rows });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/admin/support/tickets/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id } = req.params;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  try {
+    const result = await pool.query(
+      `SELECT t.id, t.user_id, t.subject, t.category, t.status, t.created_at,
+              t.updated_at, t.last_message_at, u.email, u.preferred_name
+       FROM support_tickets t JOIN users u ON u.id = t.user_id
+       WHERE t.id = $1`,
+      [id]
+    );
+    if (result.rowCount !== 1) return res.status(404).json({ error: 'Support ticket not found' });
+    res.json({ ticket: result.rows[0], messages: await getSupportMessages(id) });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/admin/support/tickets/:id/messages', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id } = req.params;
+  const body = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  if (body.length < 1 || body.length > 5000) {
+    return res.status(400).json({ error: 'Reply must be between 1 and 5,000 characters' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ticket = await client.query('SELECT id, status FROM support_tickets WHERE id = $1 FOR UPDATE', [id]);
+    if (ticket.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Support ticket not found' });
+    }
+    if (ticket.rows[0].status === 'closed') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Closed tickets cannot receive replies' });
+    }
+    await client.query(
+      `INSERT INTO support_messages (ticket_id, sender_type, sender_admin_id, body)
+       VALUES ($1, 'admin', $2, $3)`,
+      [id, req.user.id, body]
+    );
+    await client.query(
+      `UPDATE support_tickets SET status = 'waiting_customer', updated_at = NOW(),
+       last_message_at = NOW() WHERE id = $1`,
+      [id]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'support_ticket_admin_reply', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ ticketId: id })]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ status: 'sent' });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
+app.patch('/api/admin/support/tickets/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id } = req.params;
+  const status = req.body?.status;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  if (!SUPPORT_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid support status' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const current = await client.query('SELECT status FROM support_tickets WHERE id = $1 FOR UPDATE', [id]);
+    if (current.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Support ticket not found' });
+    }
+    await client.query(
+      `UPDATE support_tickets SET status = $1, updated_at = NOW(),
+       closed_at = CASE WHEN $1 = 'closed' THEN NOW() ELSE NULL END WHERE id = $2`,
+      [status, id]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'support_ticket_status_changed', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ ticketId: id, previousStatus: current.rows[0].status, newStatus: status })]
+    );
+    await client.query('COMMIT');
+    res.json({ status });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
 });
 
 app.use((error, _req, res, _next) => {
