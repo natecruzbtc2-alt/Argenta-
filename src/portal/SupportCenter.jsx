@@ -42,7 +42,8 @@ export default function SupportCenter() {
 
   async function createTicket(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await api.createSupportTicket({
@@ -50,7 +51,7 @@ export default function SupportCenter() {
         category: form.get('category'),
         message: form.get('message')
       });
-      event.currentTarget.reset();
+      formElement.reset();
       setShowNew(false);
       setNotice('Your support request has been created.');
       await refresh(result.ticket.id);
