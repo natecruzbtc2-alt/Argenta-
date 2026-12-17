@@ -8,8 +8,12 @@ const server = await readFile(new URL('./index.js', import.meta.url), 'utf8');
 test('financial request migration adds review metadata and least-privilege grants', () => {
   assert.match(migration, /ADD COLUMN reviewed_by UUID REFERENCES users\(id\)/i);
   assert.match(migration, /ADD COLUMN reviewed_at TIMESTAMPTZ/i);
-  assert.match(migration, /GRANT SELECT, INSERT, UPDATE ON payment_requests/i);
-  assert.match(migration, /GRANT SELECT, INSERT, UPDATE ON withdrawal_requests/i);
+  assert.match(migration, /GRANT SELECT ON payment_requests/i);
+  assert.match(migration, /GRANT INSERT \(owner_user_id, beneficiary_name, amount_minor, currency\)[\s\S]*ON payment_requests/i);
+  assert.match(migration, /GRANT UPDATE \(status, review_note, reviewed_by, reviewed_at, updated_at\)[\s\S]*ON payment_requests/i);
+  assert.match(migration, /GRANT SELECT ON withdrawal_requests/i);
+  assert.match(migration, /GRANT INSERT \(owner_user_id, amount_minor, currency, destination_label\)[\s\S]*ON withdrawal_requests/i);
+  assert.match(migration, /GRANT UPDATE \(status, review_note, reviewed_by, reviewed_at, updated_at\)[\s\S]*ON withdrawal_requests/i);
   assert.doesNotMatch(migration, /GRANT[^;]*\bDELETE\b[^;]*ON (payment_requests|withdrawal_requests)/i);
 });
 
