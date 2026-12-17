@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test src/banking/*.test.js src/crypto/*.test.js"
+    "test": "node --test src/banking/*.test.js src/crypto/*.test.js server/*.test.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
