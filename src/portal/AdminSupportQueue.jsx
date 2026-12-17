@@ -80,7 +80,7 @@ export default function AdminSupportQueue() {
       <p style={{ color: '#66756c', marginBottom: 18 }}>Read customer requests, reply from the administrator console, and update ticket status. Administrator access is checked by the API on every request.</p>
       {error && <p role="alert" style={{ padding: 12, background: '#fff0ed', color: '#8b2e20', borderRadius: 8 }}>{error}</p>}
       {notice && <p role="status" style={{ padding: 12, background: '#e9f4ec', borderRadius: 8 }}>{notice}</p>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(230px, 0.85fr) minmax(0, 1.5fr)', gap: 14, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 14, alignItems: 'start' }}>
         <div style={panel}>
           <label style={{ display: 'grid', gap: 7, fontSize: 13, color: '#52645a' }}>Queue
             <select value={filter} onChange={e => setFilter(e.target.value)} style={field}>
