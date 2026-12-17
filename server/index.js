@@ -797,6 +797,251 @@ app.post('/api/admin/onboarding/:id/:decision', requireAuth, requireAdmin, async
   }
 });
 
+
+const SUPPORT_STATUSES = ['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'];
+const SUPPORT_CATEGORIES = ['account', 'payments', 'cards', 'crypto', 'security', 'other'];
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function supportMessageRow(row) {
+  return {
+    id: row.id,
+    senderType: row.sender_type,
+    senderName: row.sender_name || (row.sender_type === 'admin' ? 'InteNegra Support' : 'Customer'),
+    body: row.body,
+    createdAt: row.created_at
+  };
+}
+
+async function getSupportMessages(ticketId) {
+  const result = await pool.query(
+    `SELECT m.id, m.sender_type, m.body, m.created_at,
+            CASE WHEN m.sender_type = 'admin' THEN 'InteNegra Support'
+                 ELSE COALESCE(u.preferred_name, 'You') END AS sender_name
+     FROM support_messages m
+     LEFT JOIN users u ON u.id = m.sender_user_id
+     WHERE m.ticket_id = $1
+     ORDER BY m.created_at ASC
+     LIMIT 500`,
+    [ticketId]
+  );
+  return result.rows.map(supportMessageRow);
+}
+
+// Customer support: every read and write is scoped to the authenticated session.
+app.get('/api/support/tickets', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, subject, category, status, created_at, updated_at, last_message_at
+       FROM support_tickets
+       WHERE user_id = $1
+       ORDER BY updated_at DESC
+       LIMIT 100`,
+      [req.user.id]
+    );
+    res.json({ tickets: result.rows });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/support/tickets', requireAuth, async (req, res, next) => {
+  const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim() : '';
+  const category = req.body?.category;
+  const body = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (subject.length < 3 || subject.length > 120) {
+    return res.status(400).json({ error: 'Subject must be between 3 and 120 characters' });
+  }
+  if (!SUPPORT_CATEGORIES.includes(category)) {
+    return res.status(400).json({ error: 'Choose a valid support category' });
+  }
+  if (body.length < 10 || body.length > 5000) {
+    return res.status(400).json({ error: 'Message must be between 10 and 5,000 characters' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ticket = await client.query(
+      `INSERT INTO support_tickets (user_id, subject, category)
+       VALUES ($1, $2, $3)
+       RETURNING id, subject, category, status, created_at, updated_at, last_message_at`,
+      [req.user.id, subject, category]
+    );
+    await client.query(
+      `INSERT INTO support_messages (ticket_id, sender_type, sender_user_id, body)
+       VALUES ($1, 'customer', $2, $3)`,
+      [ticket.rows[0].id, req.user.id, body]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ ticket: ticket.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
+app.get('/api/support/tickets/:id', requireAuth, async (req, res, next) => {
+  const { id } = req.params;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  try {
+    const result = await pool.query(
+      `SELECT id, subject, category, status, created_at, updated_at, last_message_at
+       FROM support_tickets WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id]
+    );
+    if (result.rowCount !== 1) return res.status(404).json({ error: 'Support ticket not found' });
+    res.json({ ticket: result.rows[0], messages: await getSupportMessages(id) });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/support/tickets/:id/messages', requireAuth, async (req, res, next) => {
+  const { id } = req.params;
+  const body = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  if (body.length < 1 || body.length > 5000) {
+    return res.status(400).json({ error: 'Reply must be between 1 and 5,000 characters' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ticket = await client.query(
+      'SELECT id, status FROM support_tickets WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      [id, req.user.id]
+    );
+    if (ticket.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Support ticket not found' });
+    }
+    if (ticket.rows[0].status === 'closed') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'This ticket is closed. Open a new ticket for further help.' });
+    }
+    await client.query(
+      `INSERT INTO support_messages (ticket_id, sender_type, sender_user_id, body)
+       VALUES ($1, 'customer', $2, $3)`,
+      [id, req.user.id, body]
+    );
+    await client.query(
+      `UPDATE support_tickets SET status = 'open', updated_at = NOW(),
+       last_message_at = NOW(), closed_at = NULL WHERE id = $1`,
+      [id]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ status: 'sent' });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
+// Admin support queue and replies. requireAdmin re-checks admin_users.enabled per request.
+app.get('/api/admin/support/tickets', requireAuth, requireAdmin, async (req, res, next) => {
+  const requestedStatus = req.query.status;
+  if (requestedStatus && !SUPPORT_STATUSES.includes(requestedStatus)) {
+    return res.status(400).json({ error: 'Invalid support status filter' });
+  }
+  try {
+    const result = await pool.query(
+      `SELECT t.id, t.subject, t.category, t.status, t.created_at, t.updated_at,
+              t.last_message_at, u.email, u.preferred_name
+       FROM support_tickets t JOIN users u ON u.id = t.user_id
+       WHERE ($1::text IS NULL OR t.status = $1)
+       ORDER BY CASE WHEN t.status IN ('open', 'in_progress') THEN 0 ELSE 1 END,
+                t.last_message_at ASC
+       LIMIT 200`,
+      [requestedStatus || null]
+    );
+    res.json({ tickets: result.rows });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/admin/support/tickets/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id } = req.params;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  try {
+    const result = await pool.query(
+      `SELECT t.id, t.user_id, t.subject, t.category, t.status, t.created_at,
+              t.updated_at, t.last_message_at, u.email, u.preferred_name
+       FROM support_tickets t JOIN users u ON u.id = t.user_id
+       WHERE t.id = $1`,
+      [id]
+    );
+    if (result.rowCount !== 1) return res.status(404).json({ error: 'Support ticket not found' });
+    res.json({ ticket: result.rows[0], messages: await getSupportMessages(id) });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/admin/support/tickets/:id/messages', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id } = req.params;
+  const body = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  if (body.length < 1 || body.length > 5000) {
+    return res.status(400).json({ error: 'Reply must be between 1 and 5,000 characters' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ticket = await client.query('SELECT id, status FROM support_tickets WHERE id = $1 FOR UPDATE', [id]);
+    if (ticket.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Support ticket not found' });
+    }
+    if (ticket.rows[0].status === 'closed') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Closed tickets cannot receive replies' });
+    }
+    await client.query(
+      `INSERT INTO support_messages (ticket_id, sender_type, sender_admin_id, body)
+       VALUES ($1, 'admin', $2, $3)`,
+      [id, req.user.id, body]
+    );
+    await client.query(
+      `UPDATE support_tickets SET status = 'waiting_customer', updated_at = NOW(),
+       last_message_at = NOW() WHERE id = $1`,
+      [id]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'support_ticket_admin_reply', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ ticketId: id })]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ status: 'sent' });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
+app.patch('/api/admin/support/tickets/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  const { id } = req.params;
+  const status = req.body?.status;
+  if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid ticket ID' });
+  if (!SUPPORT_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid support status' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const current = await client.query('SELECT status FROM support_tickets WHERE id = $1 FOR UPDATE', [id]);
+    if (current.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Support ticket not found' });
+    }
+    await client.query(
+      `UPDATE support_tickets SET status = $1, updated_at = NOW(),
+       closed_at = CASE WHEN $1 = 'closed' THEN NOW() ELSE NULL END WHERE id = $2`,
+      [status, id]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'support_ticket_status_changed', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ ticketId: id, previousStatus: current.rows[0].status, newStatus: status })]
+    );
+    await client.query('COMMIT');
+    res.json({ status });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
+});
+
 app.use((error, _req, res, _next) => {
   console.error('API request failed:', error.message);
   res.status(500).json({ error: 'An internal server error occurred' });
