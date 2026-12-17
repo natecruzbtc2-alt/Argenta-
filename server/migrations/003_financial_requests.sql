@@ -14,14 +14,32 @@ ALTER TABLE withdrawal_requests
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'intenegra_staging_app') THEN
-        GRANT SELECT, INSERT, UPDATE ON payment_requests TO intenegra_staging_app;
-        GRANT SELECT, INSERT, UPDATE ON withdrawal_requests TO intenegra_staging_app;
-        GRANT INSERT ON admin_audit_log TO intenegra_staging_app;
+        GRANT SELECT ON payment_requests TO intenegra_staging_app;
+        GRANT INSERT (owner_user_id, beneficiary_name, amount_minor, currency)
+            ON payment_requests TO intenegra_staging_app;
+        GRANT UPDATE (status, review_note, reviewed_by, reviewed_at, updated_at)
+            ON payment_requests TO intenegra_staging_app;
+        GRANT SELECT ON withdrawal_requests TO intenegra_staging_app;
+        GRANT INSERT (owner_user_id, amount_minor, currency, destination_label)
+            ON withdrawal_requests TO intenegra_staging_app;
+        GRANT UPDATE (status, review_note, reviewed_by, reviewed_at, updated_at)
+            ON withdrawal_requests TO intenegra_staging_app;
+        GRANT INSERT (actor_user_id, action, details)
+            ON admin_audit_log TO intenegra_staging_app;
     END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'intenegra_app') THEN
-        GRANT SELECT, INSERT, UPDATE ON payment_requests TO intenegra_app;
-        GRANT SELECT, INSERT, UPDATE ON withdrawal_requests TO intenegra_app;
-        GRANT INSERT ON admin_audit_log TO intenegra_app;
+        GRANT SELECT ON payment_requests TO intenegra_app;
+        GRANT INSERT (owner_user_id, beneficiary_name, amount_minor, currency)
+            ON payment_requests TO intenegra_app;
+        GRANT UPDATE (status, review_note, reviewed_by, reviewed_at, updated_at)
+            ON payment_requests TO intenegra_app;
+        GRANT SELECT ON withdrawal_requests TO intenegra_app;
+        GRANT INSERT (owner_user_id, amount_minor, currency, destination_label)
+            ON withdrawal_requests TO intenegra_app;
+        GRANT UPDATE (status, review_note, reviewed_by, reviewed_at, updated_at)
+            ON withdrawal_requests TO intenegra_app;
+        GRANT INSERT (actor_user_id, action, details)
+            ON admin_audit_log TO intenegra_app;
     END IF;
 END $$;
 
