@@ -61,13 +61,14 @@ export default function SupportCenter() {
 
   async function sendReply(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const message = String(form.get('message') || '').trim();
     if (!selected || !message) return;
     setBusy(true); setError(''); setNotice('');
     try {
       await api.replySupportTicket(selected.id, message);
-      event.currentTarget.reset();
+      formElement.reset();
       setNotice('Your reply has been added.');
       await refresh(selected.id);
     } catch (err) { setError(err.message || 'Could not send your reply.'); }
