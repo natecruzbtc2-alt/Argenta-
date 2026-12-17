@@ -714,32 +714,57 @@ app.post('/api/payment-requests', requireAuth, async (req, res, next) => {
   if (!REQUEST_CURRENCIES.includes(currency)) {
     return res.status(400).json({ error: 'Currency must be EUR, GBP or USD' });
   }
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    await client.query('BEGIN');
+    const result = await client.query(
       `INSERT INTO payment_requests (owner_user_id, beneficiary_name, amount_minor, currency)
        VALUES ($1, $2, $3, $4)
        RETURNING id, beneficiary_name, amount_minor, currency, status,
                  review_note, reviewed_at, created_at, updated_at`,
       [req.user.id, beneficiaryName, amountMinor, currency]
     );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'payment_request_submitted', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ requestId: result.rows[0].id, amountMinor, currency, moneyMoved: false })]
+    );
+    await client.query('COMMIT');
     res.status(201).json({ request: financialRequestRow(result.rows[0]), message: 'Payment request submitted for review. No payment has been sent.' });
-  } catch (error) { next(error); }
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
 });
 
 app.post('/api/payment-requests/:id/cancel', requireAuth, async (req, res, next) => {
   const { id } = req.params;
   if (!UUID_PATTERN.test(id)) return res.status(400).json({ error: 'Invalid request ID' });
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    await client.query('BEGIN');
+    const result = await client.query(
       `UPDATE payment_requests
        SET status = 'cancelled', updated_at = NOW()
        WHERE id = $1 AND owner_user_id = $2 AND status = 'pending'
        RETURNING id`,
       [id, req.user.id]
     );
-    if (result.rowCount !== 1) return res.status(409).json({ error: 'Only your pending payment requests can be cancelled' });
+    if (result.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Only your pending payment requests can be cancelled' });
+    }
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'payment_request_cancelled', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ requestId: id, moneyMoved: false })]
+    );
+    await client.query('COMMIT');
     res.json({ status: 'cancelled' });
-  } catch (error) { next(error); }
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
 });
 
 app.get('/api/withdrawal-requests', requireAuth, async (req, res, next) => {
@@ -772,16 +797,27 @@ app.post('/api/withdrawal-requests', requireAuth, async (req, res, next) => {
   if (!REQUEST_CURRENCIES.includes(currency)) {
     return res.status(400).json({ error: 'Currency must be EUR, GBP or USD' });
   }
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    await client.query('BEGIN');
+    const result = await client.query(
       `INSERT INTO withdrawal_requests (owner_user_id, amount_minor, currency, destination_label)
        VALUES ($1, $2, $3, $4)
        RETURNING id, amount_minor, currency, destination_label, status,
                  email_status, review_note, reviewed_at, created_at, updated_at`,
       [req.user.id, amountMinor, currency, destinationLabel]
     );
+    await client.query(
+      `INSERT INTO admin_audit_log (actor_user_id, action, details)
+       VALUES ($1, 'withdrawal_request_submitted', $2::jsonb)`,
+      [req.user.id, JSON.stringify({ requestId: result.rows[0].id, amountMinor, currency, moneyMoved: false, emailSent: false })]
+    );
+    await client.query('COMMIT');
     res.status(201).json({ request: financialRequestRow(result.rows[0]), message: 'Withdrawal request submitted for review. No funds have been transferred.' });
-  } catch (error) { next(error); }
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally { client.release(); }
 });
 
 // Administrator onboarding queue. Customer identity is read from the database;
